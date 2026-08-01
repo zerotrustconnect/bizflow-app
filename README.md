@@ -1,0 +1,66 @@
+# BizFlow — Business Management App
+
+A simple app for small shop owners (tea, juice, bakery, snacks…) with three parts:
+
+| Page | URL | Who sees it |
+|---|---|---|
+| **Menu Display** | `/` | Public — put this on the counter monitor. Items & prices update live. |
+| **Login** | `/login` | You (the owner) |
+| **Admin Dashboard** | `/admin` | Login required — record sales (POS), manage menu, log expenses, see profit |
+
+**Financial summary:** Total Sales − Total Expenses = **Net Profit**, filterable by Today / Week / Month / All time. All amounts in ₹ (INR).
+
+Tech: Next.js 14 + Firebase (Firestore + Auth) + Vercel.
+
+---
+
+## Setup (one time, ~15 minutes)
+
+### 1. Create the Firebase project
+1. Go to https://console.firebase.google.com → **Add project** → name it `bizflow-app` (Analytics optional).
+2. **Build → Firestore Database** → *Create database* → Production mode → choose a region near you (e.g. `asia-south1` for India).
+3. **Build → Authentication** → *Get started* → enable **Email/Password**.
+4. In Authentication → **Users** → *Add user* → create your owner account (your email + a strong password). This is what you'll use to log in.
+5. **Project settings (gear icon) → General → Your apps** → click the **Web** icon (`</>`) → register app `bizflow-web` → copy the `firebaseConfig` values.
+
+### 2. Configure this project
+```bash
+cd bizflow-app
+npm install
+copy .env.local.example .env.local     # (Mac/Linux: cp .env.local.example .env.local)
+```
+Open `.env.local` and paste in the values from step 5.
+
+### 3. Set Firestore security rules
+In Firebase Console → Firestore → **Rules**, paste the contents of `firestore.rules` from this folder → Publish.
+(Menu is publicly readable so the display screen works without login; sales & expenses require your login.)
+
+### 4. Run locally
+```bash
+npm run dev
+```
+- http://localhost:3000 → menu display
+- http://localhost:3000/login → sign in → admin dashboard
+
+### 5. Deploy to Vercel
+1. Push this folder to a GitHub repo (e.g. `bizflow-app`).
+2. Go to https://vercel.com → **New Project** → import the repo.
+3. In *Environment Variables*, add all six `NEXT_PUBLIC_FIREBASE_*` values from `.env.local`.
+4. Deploy. Your app is live at `https://bizflow-app.vercel.app` (or similar).
+5. In Firebase Console → Authentication → **Settings → Authorized domains** → add your Vercel domain.
+
+### 6. Counter monitor
+Open `https://your-app.vercel.app/` on the monitor's browser, press F11 for full screen. Prices you edit in the admin appear there instantly.
+
+---
+
+## Daily use
+1. Open `/admin` on your phone or counter computer, sign in.
+2. **New Sale** tab — tap items the customer ordered, adjust quantity, hit *Record sale*.
+3. **Expenses** tab — when you buy milk, fruit, gas etc., log it in 10 seconds.
+4. **Summary** tab — see today's / this month's sales, expenses, and net profit.
+
+## Data model (Firestore collections)
+- `menuItems`: name, price, category, available, createdAt
+- `sales`: items[{name, price, qty}], total, createdAt
+- `expenses`: description, category, amount, date, createdAt
