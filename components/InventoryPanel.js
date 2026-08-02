@@ -128,14 +128,18 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
                     </span>
                   </td>
                   <td className="muted">
-                    ≤ {i.lowThreshold ?? "—"} {i.unit || ""}{" "}
-                    <button className="btn-small" onClick={() => setLevel(i)}>Edit</button>
+                    <div className="row-actions">
+                      <span>≤ {i.lowThreshold ?? "—"} {i.unit || ""}</span>
+                      <button className="btn-small" onClick={() => setLevel(i)}>Edit</button>
+                    </div>
                   </td>
                   <td className="muted">{exp ? fmtD(exp) : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="btn-small" onClick={() => useStock(i)}>− Use</button>{" "}
-                    <button className="btn-small" onClick={() => setStock(i)}>Set stock</button>{" "}
-                    <button className="btn-ghost" onClick={() => remove(i)}>Delete</button>
+                    <div className="row-actions">
+                      <button className="btn-small" onClick={() => useStock(i)}>− Use</button>
+                      <button className="btn-small" onClick={() => setStock(i)}>Set stock</button>
+                      <button className="btn-ghost" onClick={() => remove(i)}>Delete</button>
+                    </div>
                   </td>
                 </tr>
               );

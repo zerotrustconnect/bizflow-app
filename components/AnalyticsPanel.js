@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
-import { matchShop } from "@/lib/constants";
+import { matchShop, normalizePayMethod } from "@/lib/constants";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const RANGES = [
@@ -121,7 +121,7 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
 
     const wd = Array(7).fill(0);
     const hours = Array(24).fill(0);
-    let ordersR = 0, revR = 0, cashAll = 0, gpayAll = 0, revAll = 0;
+    let ordersR = 0, revR = 0, cashAll = 0, upiAll = 0, cardAll = 0, revAll = 0;
     const itemMap = {};
     const months = {};
 
@@ -131,7 +131,9 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
       if (!d) continue;
       const t = s.total || 0;
       revAll += t;
-      if ((s.paymentMethod || "Cash") === "GPay") gpayAll += t;
+      const pm = normalizePayMethod(s.paymentMethod);
+      if (pm === "UPI") upiAll += t;
+      else if (pm === "Card") cardAll += t;
       else cashAll += t;
 
       const mk = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
@@ -195,14 +197,14 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
     let peakHour = 0;
     for (let h = 0; h < 24; h++) if (hours[h] > hours[peakHour]) peakHour = h;
 
-    return { isMonths, days, wd, hours, monthList, ordersR, revR, cashAll, gpayAll, revAll, bestDay, bestMonth, top, peakHour };
+    return { isMonths, days, wd, hours, monthList, ordersR, revR, cashAll, upiAll, cardAll, revAll, bestDay, bestMonth, top, peakHour };
   }, [sales, expenses, shopFilter, range, defaultShopId]);
 
   const maxWd = Math.max(...a.wd, 1);
   const hourRange = a.hours.map((v, h) => ({ h, v })).slice(6, 24);
   const maxHour = Math.max(...hourRange.map((x) => x.v), 1);
   const maxMonth = Math.max(...a.monthList.map((m) => Math.max(m.sales, m.expenses)), 1);
-  const paySum = a.cashAll + a.gpayAll || 1;
+  const paySum = a.cashAll + a.upiAll + a.cardAll || 1;
   const fmtHour = (h) => (h === 0 ? "12 am" : h < 12 ? h + " am" : h === 12 ? "12 pm" : (h - 12) + " pm");
 
   return (
@@ -288,12 +290,15 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
             <div className="split-cash" style={{ width: Math.max(8, (a.cashAll / paySum) * 100) + "%" }}>
               💵 {Math.round((a.cashAll / paySum) * 100)}%
             </div>
-            <div className="split-gpay" style={{ width: Math.max(8, (a.gpayAll / paySum) * 100) + "%" }}>
-              📱 {Math.round((a.gpayAll / paySum) * 100)}%
+            <div className="split-upi" style={{ width: Math.max(8, (a.upiAll / paySum) * 100) + "%" }}>
+              📱 {Math.round((a.upiAll / paySum) * 100)}%
+            </div>
+            <div className="split-card" style={{ width: Math.max(8, (a.cardAll / paySum) * 100) + "%" }}>
+              💳 {Math.round((a.cardAll / paySum) * 100)}%
             </div>
           </div>
           <p className="muted" style={{ marginTop: 10 }}>
-            Cash {inr(a.cashAll)} · GPay {inr(a.gpayAll)} · Lifetime sales {inr(a.revAll)}
+            Cash {inr(a.cashAll)} · UPI {inr(a.upiAll)} · Card {inr(a.cardAll)} · Lifetime sales {inr(a.revAll)}
           </p>
         </div>
       </div>

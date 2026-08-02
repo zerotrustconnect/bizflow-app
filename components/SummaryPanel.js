@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, rangeOf, tsToDate } from "@/lib/format";
-import { matchShop, CATEGORY_OPTIONS, PURCHASE_CATEGORIES, EXPENSE_CATEGORIES, mergeCats } from "@/lib/constants";
+import { matchShop, CATEGORY_OPTIONS, PURCHASE_CATEGORIES, EXPENSE_CATEGORIES, mergeCats, normalizePayMethod } from "@/lib/constants";
 
 const PERIODS = [
   ["today", "Today"],
@@ -47,6 +47,55 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
     );
     return () => { u1(); u2(); u3(); };
   }, []);
+
+  // Bestseller sync: compute the top-selling items (by qty, trailing 30 days)
+  // per shop and flag them on the public menuItems docs so the Menu page and
+  // POS page can show a badge without needing access to the sales collection.
+  useEffect(() => {
+    if (!menuItems.length || !sales.length) return;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 30);
+
+    const qtyByItem = {};
+    for (const s of sales) {
+      const d = tsToDate(s.createdAt);
+      if (!d || d < cutoff) continue;
+      for (const it of s.items || []) {
+        if (!it.itemId) continue;
+        qtyByItem[it.itemId] = (qtyByItem[it.itemId] || 0) + (it.qty || 0);
+      }
+    }
+
+    // Rank within each shop separately so every shop gets its own bestsellers.
+    const byShop = {};
+    for (const mi of menuItems) {
+      const key = mi.shopId || "_default";
+      const qty = qtyByItem[mi.id] || 0;
+      if (qty > 0) (byShop[key] ||= []).push([mi.id, qty]);
+    }
+    const bestsellerIds = new Set();
+    for (const key of Object.keys(byShop)) {
+      byShop[key].sort((a, b) => b[1] - a[1]);
+      for (const [id] of byShop[key].slice(0, 3)) bestsellerIds.add(id);
+    }
+
+    const toUpdate = menuItems.filter(
+      (mi) => Boolean(mi.bestseller) !== bestsellerIds.has(mi.id)
+    );
+    if (toUpdate.length === 0) return;
+
+    (async () => {
+      try {
+        const batch = writeBatch(db);
+        for (const mi of toUpdate) {
+          batch.update(doc(db, "menuItems", mi.id), { bestseller: bestsellerIds.has(mi.id) });
+        }
+        await batch.commit();
+      } catch {
+        // Background sync only — safe to skip a cycle if it fails.
+      }
+    })();
+  }, [menuItems, sales]);
 
   const menuMap = useMemo(() => {
     const m = {};
@@ -101,7 +150,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
       (cat === "all" || it.category === cat) &&
       (itemName === "all" || it.name === itemName);
 
-    let totalSales = 0, cash = 0, gpay = 0, orders = 0;
+    let totalSales = 0, cash = 0, upi = 0, card = 0, orders = 0;
     const itemMap = {}, catSales = {};
 
     const effShop = shopFilter === "all" ? null : shopFilter;
@@ -111,7 +160,9 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
       const lineTotal = its.reduce((sum, it) => sum + it.price * it.qty, 0);
       orders++;
       totalSales += lineTotal;
-      if ((s.paymentMethod || "Cash") === "GPay") gpay += lineTotal;
+      const pm = normalizePayMethod(s.paymentMethod);
+      if (pm === "UPI") upi += lineTotal;
+      else if (pm === "Card") card += lineTotal;
       else cash += lineTotal;
       for (const it of its) {
         const key = it.name + (it.variant ? " · " + it.variant : "");
@@ -142,7 +193,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
     };
 
     return {
-      totalSales, cash, gpay, orders,
+      totalSales, cash, upi, card, orders,
       purchTotal, otherTotal,
       totalExpenses: purchTotal + otherTotal,
       topItems: Object.entries(itemMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 12),
@@ -226,64 +277,89 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
         </div>
       </div>
 
-      <div className="stat-grid">
-        <div className="card stat">
+      <div className={"stat-hero " + (profit >= 0 ? "pos" : "neg")}>
+        <div>
+          <div className="hero-label">Net Profit</div>
+          <div className={"hero-amount " + (profit >= 0 ? "green" : "red")}>{inr(profit)}</div>
+          <div className="hero-sub">Sales − Expenses{filtersActive ? " (filtered)" : ""}</div>
+        </div>
+        <div className="hero-emoji">{profit >= 0 ? "📈" : "📉"}</div>
+      </div>
+
+      <div className="summary-grid" style={{ marginBottom: 20 }}>
+        <div className="card stat stat2" style={{ "--accent": "#0f766e", "--accent-bg": "#f0fdfa" }}>
+          <div className="stat-icon">💰</div>
           <div className="k">Total sales</div>
           <div className="v green">{inr(report.totalSales)}</div>
           <div className="muted">{report.orders} orders</div>
         </div>
-        <div className="card stat">
-          <div className="k">💵 Cash</div>
+        <div className="card stat stat2" style={{ "--accent": "#16a34a", "--accent-bg": "#ecfdf5" }}>
+          <div className="stat-icon">💵</div>
+          <div className="k">Cash</div>
           <div className="v">{inr(report.cash)}</div>
         </div>
-        <div className="card stat">
-          <div className="k">📱 GPay</div>
-          <div className="v">{inr(report.gpay)}</div>
+        <div className="card stat stat2" style={{ "--accent": "#2563eb", "--accent-bg": "#eff6ff" }}>
+          <div className="stat-icon">📱</div>
+          <div className="k">UPI</div>
+          <div className="v">{inr(report.upi)}</div>
         </div>
-        <div className="card stat">
+        <div className="card stat stat2" style={{ "--accent": "#7c3aed", "--accent-bg": "#f5f3ff" }}>
+          <div className="stat-icon">💳</div>
+          <div className="k">Card</div>
+          <div className="v">{inr(report.card)}</div>
+        </div>
+        <div className="card stat stat2" style={{ "--accent": "#dc2626", "--accent-bg": "#fef2f2" }}>
+          <div className="stat-icon">🧾</div>
           <div className="k">Total expenses</div>
           <div className="v red">{inr(report.totalExpenses)}</div>
           <div className="muted">🛒 {inr(report.purchTotal)} · 🧾 {inr(report.otherTotal)}</div>
         </div>
-        <div className="card stat">
-          <div className="k" style={{ color: "var(--ink)", fontWeight: 800 }}>NET PROFIT</div>
-          <div className={"v " + (profit >= 0 ? "green" : "red")} style={{ fontWeight: 800 }}>{inr(profit)}</div>
-          <div className="muted">Sales − Expenses{filtersActive ? " (filtered)" : ""}</div>
-        </div>
       </div>
 
-      <div className="stat-grid">
+      <div className="summary-grid">
         <div className="card">
-          <p className="section-title" style={{ marginTop: 0 }}>Sales by category</p>
+          <p className="section-title" style={{ marginTop: 0 }}>📊 Sales by category</p>
           <table className="table">
             <thead><tr><th>Category</th><th>Revenue</th></tr></thead>
             <tbody>
-              {report.catSales.map(([c, amt]) => (
-                <tr key={c}>
-                  <td style={{ fontWeight: 600 }}>
-                    {c}
-                    <div className="bar-track">
-                      <div className="bar-fill" style={{ width: Math.max(4, (amt / (report.catSales[0]?.[1] || 1)) * 100) + "%" }} />
-                    </div>
-                  </td>
-                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
-                </tr>
-              ))}
+              {report.catSales.map(([c, amt], idx) => {
+                const top = report.catSales[0]?.[1] || 1;
+                const pct = Math.round((amt / top) * 100);
+                return (
+                  <tr key={c}>
+                    <td style={{ fontWeight: 600 }}>
+                      <div className="cat-name-row">
+                        <span className={"rank-badge" + (idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "")}>{idx + 1}</span>
+                        {c}
+                      </div>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{ width: Math.max(4, pct) + "%" }} />
+                      </div>
+                    </td>
+                    <td style={{ verticalAlign: "top" }}>
+                      <div>{inr(amt)}</div>
+                      <div className="cat-pct">{pct}%</div>
+                    </td>
+                  </tr>
+                );
+              })}
               {report.catSales.length === 0 && <tr><td colSpan={2} className="muted">No sales in this period.</td></tr>}
             </tbody>
           </table>
         </div>
 
         <div className="card">
-          <p className="section-title" style={{ marginTop: 0 }}>Item sales</p>
+          <p className="section-title" style={{ marginTop: 0 }}>🏆 Item sales</p>
           <table className="table">
             <thead><tr><th>Item</th><th>Qty</th><th>Revenue</th></tr></thead>
             <tbody>
               {report.topItems.map(([name, v], idx) => (
                 <tr key={name}>
                   <td style={{ fontWeight: 600 }}>
-                    <span className="rank">{idx + 1}.</span>
-                    {name}
+                    <div className="cat-name-row">
+                      <span className={"rank-badge" + (idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "")}>{idx + 1}</span>
+                      {name}
+                    </div>
                   </td>
                   <td>{v.qty}</td>
                   <td>{inr(v.revenue)}</td>
@@ -299,17 +375,27 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
           <table className="table">
             <thead><tr><th>Category</th><th>Amount</th></tr></thead>
             <tbody>
-              {report.purchByCat.map(([c, amt]) => (
-                <tr key={c} style={purchCat !== "all" && purchCat !== c ? { opacity: 0.4 } : undefined}>
-                  <td style={{ fontWeight: 600 }}>
-                    {c}
-                    <div className="bar-track">
-                      <div className="bar-fill red" style={{ width: Math.max(4, (amt / (report.purchByCat[0]?.[1] || 1)) * 100) + "%" }} />
-                    </div>
-                  </td>
-                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
-                </tr>
-              ))}
+              {report.purchByCat.map(([c, amt], idx) => {
+                const top = report.purchByCat[0]?.[1] || 1;
+                const pct = Math.round((amt / top) * 100);
+                return (
+                  <tr key={c} style={purchCat !== "all" && purchCat !== c ? { opacity: 0.4 } : undefined}>
+                    <td style={{ fontWeight: 600 }}>
+                      <div className="cat-name-row">
+                        <span className={"rank-badge" + (idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "")}>{idx + 1}</span>
+                        {c}
+                      </div>
+                      <div className="bar-track">
+                        <div className="bar-fill red" style={{ width: Math.max(4, pct) + "%" }} />
+                      </div>
+                    </td>
+                    <td style={{ verticalAlign: "top" }}>
+                      <div>{inr(amt)}</div>
+                      <div className="cat-pct">{pct}%</div>
+                    </td>
+                  </tr>
+                );
+              })}
               {report.purchByCat.length === 0 && <tr><td colSpan={2} className="muted">No purchases in this period.</td></tr>}
             </tbody>
           </table>
@@ -320,17 +406,27 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
           <table className="table">
             <thead><tr><th>Category</th><th>Amount</th></tr></thead>
             <tbody>
-              {report.expByCat.map(([c, amt]) => (
-                <tr key={c} style={expCat !== "all" && expCat !== c ? { opacity: 0.4 } : undefined}>
-                  <td style={{ fontWeight: 600 }}>
-                    {c}
-                    <div className="bar-track">
-                      <div className="bar-fill red" style={{ width: Math.max(4, (amt / (report.expByCat[0]?.[1] || 1)) * 100) + "%" }} />
-                    </div>
-                  </td>
-                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
-                </tr>
-              ))}
+              {report.expByCat.map(([c, amt], idx) => {
+                const top = report.expByCat[0]?.[1] || 1;
+                const pct = Math.round((amt / top) * 100);
+                return (
+                  <tr key={c} style={expCat !== "all" && expCat !== c ? { opacity: 0.4 } : undefined}>
+                    <td style={{ fontWeight: 600 }}>
+                      <div className="cat-name-row">
+                        <span className={"rank-badge" + (idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "")}>{idx + 1}</span>
+                        {c}
+                      </div>
+                      <div className="bar-track">
+                        <div className="bar-fill red" style={{ width: Math.max(4, pct) + "%" }} />
+                      </div>
+                    </td>
+                    <td style={{ verticalAlign: "top" }}>
+                      <div>{inr(amt)}</div>
+                      <div className="cat-pct">{pct}%</div>
+                    </td>
+                  </tr>
+                );
+              })}
               {report.expByCat.length === 0 && <tr><td colSpan={2} className="muted">No expenses in this period.</td></tr>}
             </tbody>
           </table>

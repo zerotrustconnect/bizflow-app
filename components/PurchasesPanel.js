@@ -2,15 +2,32 @@
 
 import { useEffect, useState } from "react";
 import {
-  collection, onSnapshot, query, orderBy, limit, where, getDocs,
+  collection, onSnapshot, query, orderBy, where, getDocs,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp, increment, setDoc, arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { inr, tsToDate } from "@/lib/format";
+import { inr, tsToDate, rangeOf } from "@/lib/format";
 import { matchShop, PURCHASE_CATEGORIES, mergeCats } from "@/lib/constants";
+import { downloadCsv } from "@/lib/csv";
+import { buildReportPdf } from "@/lib/pdf";
 
 const CATEGORIES = PURCHASE_CATEGORIES; // base list; custom ones merged in-component
 const UNITS = ["kg", "g", "litre", "ml", "pcs", "pack", "dozen", "box", "bag", "bottle"];
+
+const PERIODS = [
+  ["today", "Today"],
+  ["week", "This week"],
+  ["lastWeek", "Last week"],
+  ["last3w", "Last 3 weeks"],
+  ["month", "This month"],
+  ["2m", "Last 2 months"],
+  ["3m", "Last 3 months"],
+  ["6m", "Last 6 months"],
+  ["thisYear", "This year"],
+  ["lastYear", "Last year"],
+  ["all", "All time"],
+  ["custom", "Custom range…"],
+];
 
 function toDateStr(ts) {
   const d = ts && typeof ts.toDate === "function" ? ts.toDate() : null;
@@ -25,8 +42,9 @@ function todayStr() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export default function PurchasesPanel({ role, shopId, defaultShopId, settings = {} }) {
+export default function PurchasesPanel({ role, shopId, defaultShopId, shops = [], settings = {} }) {
   const allCats = mergeCats(CATEGORIES, settings.purchaseCategories);
+  const shopName = shops.find((s) => s.id === shopId)?.name || "All shops";
 
   async function addNewCategory() {
     const n = prompt("New purchase category name:");
@@ -49,18 +67,90 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, settings =
   const [editId, setEditId] = useState(null);
   const [editOld, setEditOld] = useState(null);
 
+  // Report filters
+  const [period, setPeriod] = useState("month");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [catFilter, setCatFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
   useEffect(() => {
-    const q = query(collection(db, "expenses"), orderBy("date", "desc"), limit(400));
+    let start, end;
+    if (period === "custom") {
+      start = from ? new Date(from + "T00:00:00") : new Date(0);
+      if (to) { end = new Date(to + "T00:00:00"); end.setDate(end.getDate() + 1); }
+      else end = null;
+    } else {
+      [start, end] = rangeOf(period);
+    }
+    const clauses = [where("date", ">=", Timestamp.fromDate(start))];
+    if (end) clauses.push(where("date", "<", Timestamp.fromDate(end)));
+    const q = query(collection(db, "expenses"), ...clauses, orderBy("date", "desc"));
     return onSnapshot(q, (snap) =>
       setAll(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
-  }, []);
+  }, [period, from, to]);
 
   // purchases = expense entries that carry a quantity
+  const term = search.trim().toLowerCase();
   const purchases = all.filter(
-    (x) => x.qty && matchShop(x.shopId, shopId, defaultShopId)
+    (x) =>
+      x.qty &&
+      matchShop(x.shopId, shopId, defaultShopId) &&
+      (catFilter === "all" || (x.category || "Other") === catFilter) &&
+      (!term || (x.description || "").toLowerCase().includes(term))
   );
+  const totalAmount = purchases.reduce((s, x) => s + (x.amount || 0), 0);
   const knownItems = [...new Set(all.filter((x) => x.qty).map((x) => x.description).filter(Boolean))].sort();
+
+  function exportReport() {
+    const rows = purchases.map((x) => {
+      const d = tsToDate(x.date);
+      const e = tsToDate(x.expiry);
+      return [
+        d ? d.toLocaleDateString("en-IN") : "",
+        x.description || "",
+        x.category || "",
+        x.qty || 0,
+        x.unit || "",
+        x.ratePerUnit != null ? x.ratePerUnit : "",
+        x.amount || 0,
+        e ? e.toLocaleDateString("en-IN") : "",
+      ];
+    });
+    downloadCsv(
+      "purchase-report-" + period + "-" + todayStr() + ".csv",
+      ["Date", "Item", "Category", "Quantity", "Unit", "Rate", "Amount", "Expiry"],
+      rows
+    );
+  }
+
+  function exportPdf() {
+    const rows = purchases.map((x) => {
+      const d = tsToDate(x.date);
+      const e = tsToDate(x.expiry);
+      return [
+        d ? d.toLocaleDateString("en-IN") : "",
+        x.description || "",
+        x.category || "",
+        (x.qty || 0) + (x.unit ? " " + x.unit : ""),
+        x.ratePerUnit != null ? inr(x.ratePerUnit) : "",
+        inr(x.amount || 0),
+        e ? e.toLocaleDateString("en-IN") : "—",
+      ];
+    });
+    buildReportPdf({
+      shopName,
+      title: "Purchase Report",
+      periodLabel: PERIODS.find(([id]) => id === period)?.[1] || period,
+      totalsLines: [
+        "Total Purchases: " + inr(totalAmount) + "   ·   " + purchases.length + " purchase" + (purchases.length === 1 ? "" : "s"),
+      ],
+      columns: ["Date", "Item", "Category", "Quantity", "Rate", "Amount", "Expiry"],
+      rows,
+      filename: "purchase-report-" + period + "-" + todayStr() + ".pdf",
+    });
+  }
 
   function onItemChange(v) {
     setItem(v);
@@ -263,7 +353,52 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, settings =
         </p>
       </div>
 
-      <p className="section-title">All purchases ({purchases.length})</p>
+      <div className="card" style={{ marginBottom: 16 }}>
+        <p className="section-title" style={{ marginTop: 0 }}>Purchase report</p>
+        <div className="filter-bar">
+          <div className="f">
+            <label className="label">Period</label>
+            <select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {PERIODS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+          {period === "custom" && (
+            <>
+              <div className="f">
+                <label className="label">From</label>
+                <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </div>
+              <div className="f">
+                <label className="label">To</label>
+                <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </div>
+            </>
+          )}
+          <div className="f">
+            <label className="label">Category</label>
+            <select className="input" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+              <option value="all">All categories</option>
+              {allCats.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="f" style={{ maxWidth: 240 }}>
+            <label className="label">Search</label>
+            <input className="input" placeholder="🔍 Item name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="f row-actions" style={{ alignSelf: "flex-end", flex: "0 0 auto" }}>
+            <button className="btn-small" style={{ padding: "10px 14px" }} onClick={exportReport} disabled={purchases.length === 0}>
+              ⬇ CSV
+            </button>
+            <button className="btn-small" style={{ padding: "10px 14px" }} onClick={exportPdf} disabled={purchases.length === 0}>
+              🖨️ PDF
+            </button>
+          </div>
+        </div>
+        <p className="muted" style={{ marginTop: 10, marginBottom: 0 }}>
+          <b style={{ color: "var(--ink)" }}>{inr(totalAmount)}</b> total · {purchases.length} purchase{purchases.length === 1 ? "" : "s"}
+        </p>
+      </div>
+
       <div className="card" style={{ overflowX: "auto" }}>
         <table className="table">
           <thead>
@@ -283,8 +418,10 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, settings =
                   <td style={{ fontWeight: 700, color: "var(--red)" }}>{inr(x.amount)}</td>
                   <td className="muted">{e ? e.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="btn-small" onClick={() => startEdit(x)}>Edit</button>{" "}
-                    <button className="btn-ghost" onClick={() => remove(x)}>Delete</button>
+                    <div className="row-actions">
+                      <button className="btn-small" onClick={() => startEdit(x)}>Edit</button>
+                      <button className="btn-ghost" onClick={() => remove(x)}>Delete</button>
+                    </div>
                   </td>
                 </tr>
               );

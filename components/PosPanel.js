@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import {
-  collection, onSnapshot, query, orderBy, where, limit,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp,
+  collection, onSnapshot, query, orderBy, where,
+  addDoc, updateDoc, doc, serverTimestamp, Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
-import { matchShop, sortCategories } from "@/lib/constants";
+import { matchShop, sortCategories, normalizePayMethod } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 
 function todayStr() {
@@ -16,26 +16,20 @@ function todayStr() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export default function PosPanel({ role, shopId, defaultShopId, settings = {} }) {
-  const canSeeTotals = role === "owner" || settings.shopkeeperSeesTotals === true;
+export default function PosPanel({ role, shopId, defaultShopId, settings = {}, initialEdit, onEditConsumed }) {
   const [allItems, setAllItems] = useState([]);
   const [cart, setCart] = useState({});
   const [payment, setPayment] = useState("Cash");
   const [saleDate, setSaleDate] = useState(todayStr());
-  const [recent, setRecent] = useState([]);
+  const [pendingOrders, setPendingOrders] = useState([]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
-  const [listDate, setListDate] = useState(todayStr()); // owner can browse past days
 
   // POS item filters
   const [catFilter, setCatFilter] = useState("all");
   const [search, setSearch] = useState("");
-
-  // Today's sales table filters
-  const [payFilter, setPayFilter] = useState("all");
-  const [saleSearch, setSaleSearch] = useState("");
 
   useEffect(() => {
     const q = query(collection(db, "menuItems"), orderBy("name"));
@@ -45,21 +39,23 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
   }, []);
 
   useEffect(() => {
-    const day = role === "owner" ? listDate : todayStr();
-    const start = new Date(day + "T00:00:00");
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-    const q = query(
-      collection(db, "sales"),
-      where("createdAt", ">=", Timestamp.fromDate(start)),
-      where("createdAt", "<", Timestamp.fromDate(end)),
-      orderBy("createdAt", "desc"),
-      limit(300)
-    );
+    const q = query(collection(db, "orders"), where("status", "==", "placed"));
     return onSnapshot(q, (snap) =>
-      setRecent(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      setPendingOrders(
+        snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (tsToDate(b.createdAt) || 0) - (tsToDate(a.createdAt) || 0))
+      )
     );
-  }, [role, listDate]);
+  }, []);
+
+  // Editing a sale started from the Sales History tab lands here.
+  useEffect(() => {
+    if (initialEdit) {
+      startEdit(initialEdit);
+      onEditConsumed && onEditConsumed();
+    }
+  }, [initialEdit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = allItems.filter((i) => matchShop(i.shopId, shopId, defaultShopId));
   const available = items.filter((i) => i.available !== false);
@@ -82,27 +78,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
     0
   );
   const total = Math.round((subtotal + tax) * 100) / 100;
-
-  const todays = recent.filter((r) => matchShop(r.shopId, shopId, defaultShopId));
-  const cashTotal = todays
-    .filter((r) => (r.paymentMethod || "Cash") === "Cash")
-    .reduce((s, r) => s + (r.total || 0), 0);
-  const gpayTotal = todays
-    .filter((r) => r.paymentMethod === "GPay")
-    .reduce((s, r) => s + (r.total || 0), 0);
-
-  const saleTerm = saleSearch.trim().toLowerCase();
-  const shownSales = todays.filter((s) => {
-    if (payFilter !== "all" && (s.paymentMethod || "Cash") !== payFilter) return false;
-    if (saleTerm) {
-      const text = (s.items || [])
-        .map((it) => it.name + " " + (it.variant || "") + " " + (it.category || ""))
-        .join(" ")
-        .toLowerCase();
-      if (!text.includes(saleTerm)) return false;
-    }
-    return true;
-  });
 
   function tap(item) {
     setSaved(false);
@@ -147,7 +122,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
       };
     });
     setCart(c);
-    setPayment(sale.paymentMethod || "Cash");
+    setPayment(normalizePayMethod(sale.paymentMethod));
     setEditId(sale.id);
     setSaved(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -156,6 +131,43 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
   function cancelEdit() {
     setEditId(null);
     setCart({});
+  }
+
+  async function acceptOrder(o) {
+    // Cash: paid at the counter (or an online attempt that wasn't completed).
+    // UPI: customer was shown the shop's own UPI QR (unconfirmed by design).
+    // Card: Razorpay checkout, and only when payment was actually verified paid.
+    const confirmedOnline = o.payMethod === "razorpay" && o.payStatus === "paid";
+    const pm = confirmedOnline ? "Card" : o.payMethod === "upi" ? "UPI" : "Cash";
+    await addDoc(collection(db, "sales"), {
+      items: o.items || [],
+      subtotal: o.subtotal || o.total || 0,
+      tax: o.tax || 0,
+      total: o.total || 0,
+      paymentMethod: pm,
+      shopId: o.shopId || null,
+      fromOrder: o.orderNo || "",
+      createdAt: serverTimestamp(),
+    });
+    await updateDoc(doc(db, "orders", o.id), { status: "completed" });
+  }
+
+  function orderPaymentInfo(o) {
+    if (o.payMethod === "razorpay") {
+      return o.payStatus === "paid"
+        ? { text: "✅ Paid online (Card via Razorpay)", cls: "paid" }
+        : { text: "⚠️ Online payment not completed — collect at counter", cls: "unpaid" };
+    }
+    if (o.payMethod === "upi") {
+      return { text: "📱 UPI QR shown — confirm payment before handing over", cls: "unpaid" };
+    }
+    return { text: "💵 Pay at counter", cls: "counter" };
+  }
+
+  async function dismissOrder(o) {
+    if (confirm("Cancel self-order #" + o.orderNo + "?")) {
+      await updateDoc(doc(db, "orders", o.id), { status: "cancelled" });
+    }
   }
 
   async function recordSale() {
@@ -200,14 +212,37 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
     setTimeout(() => setSaved(false), 2500);
   }
 
-  async function removeSale(sale) {
-    if (confirm(`Delete this sale of ${inr(sale.total)}?`)) {
-      await deleteDoc(doc(db, "sales", sale.id));
-    }
-  }
+  const myPending = pendingOrders.filter((o) => matchShop(o.shopId, shopId, defaultShopId));
 
   return (
     <div>
+      {myPending.length > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <p className="section-title" style={{ marginTop: 0 }}>🔔 Self-orders waiting ({myPending.length})</p>
+          {myPending.map((o) => {
+            const pay = orderPaymentInfo(o);
+            return (
+              <div className="pending-order" key={o.id}>
+                <div>
+                  <div className="row" style={{ alignItems: "center", gap: 8, marginBottom: 3 }}>
+                    <b style={{ fontSize: 16 }}>#{o.orderNo}</b>
+                    <span className={"order-pay-badge " + pay.cls}>{pay.text}</span>
+                  </div>
+                  <div>{(o.items || []).map((it) => it.name + " ×" + it.qty).join(", ")}</div>
+                  <div className="muted">
+                    {inr(o.total)} ·{" "}
+                    {tsToDate(o.createdAt)?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || ""}
+                  </div>
+                </div>
+                <div className="row">
+                  <button className="btn" onClick={() => acceptOrder(o)}>✓ Done — record sale</button>
+                  <button className="btn-ghost" onClick={() => dismissOrder(o)}>✕ Cancel</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <div className="pos-layout">
         <div>
           {/* Category chips + search */}
@@ -268,6 +303,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
                       })()}
                       <div className="n">
                         {i.name}
+                        {i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
                         {i.variant && <div className="variant-tag">{i.variant}</div>}
                       </div>
                       <div className="p">{inr(i.price)}</div>
@@ -317,8 +353,8 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
             <button type="button" className={"pay-btn" + (payment === "Cash" ? " active-cash" : "")} onClick={() => setPayment("Cash")}>
               💵 Cash
             </button>
-            <button type="button" className={"pay-btn" + (payment === "GPay" ? " active-gpay" : "")} onClick={() => setPayment("GPay")}>
-              📱 GPay
+            <button type="button" className={"pay-btn" + (payment === "UPI" ? " active-upi" : "")} onClick={() => setPayment("UPI")}>
+              📱 UPI
             </button>
           </div>
 
@@ -340,86 +376,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
           </button>
           {saved && <p style={{ color: "var(--green)", marginTop: 8, fontWeight: 600 }}>Saved!</p>}
         </div>
-      </div>
-
-      <div className="card day-summary">
-        <div className="day-title">
-          {(role === "owner" ? listDate : todayStr()) === todayStr()
-            ? "Today"
-            : new Date(listDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
-          <span className="muted"> · {todays.length} orders</span>
-        </div>
-        {canSeeTotals && (
-          <div className="day-chips">
-            <span className="chip cash">💵 Cash {inr(cashTotal)}</span>
-            <span className="chip gpay">📱 GPay {inr(gpayTotal)}</span>
-            <span className="chip total">Total {inr(cashTotal + gpayTotal)}</span>
-          </div>
-        )}
-        {role === "owner" && (
-          <input
-            className="input"
-            type="date"
-            style={{ maxWidth: 170 }}
-            value={listDate}
-            max={todayStr()}
-            onChange={(e) => setListDate(e.target.value)}
-          />
-        )}
-      </div>
-      <div className="card" style={{ overflowX: "auto" }}>
-        <div className="row" style={{ marginBottom: 10 }}>
-          <select className="input" style={{ maxWidth: 160 }} value={payFilter} onChange={(e) => setPayFilter(e.target.value)}>
-            <option value="all">All payments</option>
-            <option value="Cash">💵 Cash only</option>
-            <option value="GPay">📱 GPay only</option>
-          </select>
-          <input
-            className="input"
-            style={{ maxWidth: 260 }}
-            placeholder="🔍 Filter by item / category…"
-            value={saleSearch}
-            onChange={(e) => setSaleSearch(e.target.value)}
-          />
-          {(payFilter !== "all" || saleSearch) && (
-            <span className="muted">
-              {shownSales.length} of {todays.length} orders
-              {canSeeTotals && <> · {inr(shownSales.reduce((s, r) => s + (r.total || 0), 0))}</>}
-            </span>
-          )}
-        </div>
-        <table className="table">
-          <thead>
-            <tr><th>Time</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr>
-          </thead>
-          <tbody>
-            {shownSales.map((s) => {
-              const d = tsToDate(s.createdAt);
-              const pm = s.paymentMethod || "Cash";
-              return (
-                <tr key={s.id}>
-                  <td className="muted">
-                    {d ? d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—"}
-                  </td>
-                  <td>
-                    {(s.items || [])
-                      .map((it) => it.name + (it.variant ? " " + it.variant : "") + " ×" + it.qty)
-                      .join(", ")}
-                  </td>
-                  <td><span className={"pay-badge " + (pm === "GPay" ? "gpay" : "cash")}>{pm}</span></td>
-                  <td style={{ fontWeight: 700 }}>{inr(s.total)}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="btn-small" onClick={() => startEdit(s)}>Edit</button>{" "}
-                    <button className="btn-ghost" onClick={() => removeSale(s)}>Delete</button>
-                  </td>
-                </tr>
-              );
-            })}
-            {shownSales.length === 0 && (
-              <tr><td colSpan={5} className="muted">No sales match.</td></tr>
-            )}
-          </tbody>
-        </table>
       </div>
     </div>
   );

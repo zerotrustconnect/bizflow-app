@@ -160,18 +160,18 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
     return (
       <tr key={i.id}>
         <td style={{ fontWeight: 600 }}>
-          <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+          <div className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "center" }}>
             {i.image && <img className="admin-thumb" src={i.image} alt="" />}
-            <div>
-              {i.name}
-              {i.description && <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{i.description}</div>}
-              <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                <label className="btn-small" style={{ cursor: "pointer", fontSize: 11 }}>
-                  {i.image ? "📷 Change" : "📷 Add photo"}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ whiteSpace: "nowrap" }}>{i.name}</div>
+              {i.description && <div className="muted" style={{ fontSize: 12.5, fontWeight: 400 }}>{i.description}</div>}
+              <div className="row-actions" style={{ marginTop: 3, flexWrap: "nowrap", gap: 10 }}>
+                <label className="link-btn">
+                  {i.image ? "Change" : "Add photo"}
                   <input type="file" accept="image/*" hidden onChange={(e) => onPickImage(e, i)} />
                 </label>
                 {i.image && (
-                  <button type="button" className="btn-small" style={{ fontSize: 11 }} onClick={() => removeImage(i)}>✕ Remove</button>
+                  <button type="button" className="link-btn" onClick={() => removeImage(i)}>Remove</button>
                 )}
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
         <td>
           <select
             className="input"
-            style={{ width: 110, padding: "4px 8px" }}
+            style={{ width: 92, padding: "7px 6px" }}
             value={i.variant || ""}
             onChange={(e) => setVariantFor(i, e.target.value)}
           >
@@ -194,7 +194,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
         <td>
           <select
             className="input"
-            style={{ width: 150, padding: "4px 8px" }}
+            style={{ width: 200, padding: "8px 10px" }}
             value={i.category || ""}
             onChange={async (e) => {
               if (e.target.value === "__add__") {
@@ -212,19 +212,26 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
             <option value="__add__">➕ Add new category…</option>
           </select>
         </td>
-        <td>{inr(i.price)} <button className="btn-small" onClick={() => changePrice(i)}>Edit</button></td>
+        <td>
+          <div className="row-actions">
+            <span style={{ fontWeight: 700 }}>{inr(i.price)}</span>
+            <button className="btn-small" onClick={() => changePrice(i)}>Edit</button>
+          </div>
+        </td>
         <td>
           <button className="btn-small" onClick={() => toggleTax(i)}>
             {i.taxEnabled ? (i.taxRate || 0) + "% ✓" : "Off"}
           </button>
         </td>
         <td>
-          <span className={"badge" + (i.available === false ? " off" : "")}>
-            {i.available === false ? "Out of stock" : "In stock"}
-          </span>{" "}
-          <button className="btn-small" onClick={() => toggleStock(i)}>
-            {i.available === false ? "Restock" : "Out"}
-          </button>
+          <div className="row-actions">
+            <span className={"badge" + (i.available === false ? " off" : "")}>
+              {i.available === false ? "Out of stock" : "In stock"}
+            </span>
+            <button className="btn-small" onClick={() => toggleStock(i)}>
+              {i.available === false ? "Restock" : "Out"}
+            </button>
+          </div>
         </td>
         <td><button className="btn-ghost" onClick={() => remove(i)}>Delete</button></td>
       </tr>

@@ -60,11 +60,16 @@ export default function MenuDisplay() {
           {shopLogo && <img className="menu-logo" src={shopLogo} alt="logo" />}
           <span>{shopName || "Menu"}</span>
         </div>
-        <div className="menu-date">
+        <div className="row" style={{ gap: 18 }}>
+          <Link href={selectedShop ? "/order?shop=" + selectedShop : "/order"} className="self-order-btn">
+            🛒 Self Order
+          </Link>
+          <div className="menu-date">
           {now &&
             now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) +
               " · " +
               now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+          </div>
         </div>
       </div>
 
@@ -103,6 +108,7 @@ export default function MenuDisplay() {
                           );
                         })()}
                         <span>{i.name}</span>
+                        {i.bestseller && <span className="bestseller-tag">🔥 Bestseller</span>}
                       </span>
                       <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         {oos ? (

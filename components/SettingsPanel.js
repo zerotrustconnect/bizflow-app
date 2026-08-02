@@ -6,6 +6,7 @@ import {
 } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { fileToResizedDataUrl } from "@/lib/image";
+import BackupPanel from "@/components/BackupPanel";
 
 export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
@@ -135,6 +136,8 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
 
   return (
     <div>
+      <BackupPanel />
+
       <div className="card" style={{ marginBottom: 16 }}>
         <p className="section-title" style={{ marginTop: 0 }}>Customer menu display</p>
         <div className="switch-row">
@@ -164,6 +167,57 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
+        <p className="section-title" style={{ marginTop: 0 }}>Self-order payments</p>
+        <p className="muted" style={{ marginTop: 0 }}>
+          The Self Order page can offer up to three ways to pay: <b>💵 Pay at counter</b>,{" "}
+          <b>📱 UPI QR</b> (your own QR, set below), and <b>⚡ Razorpay</b> (checkout with UPI, cards,
+          netbanking, wallets). Customers pick whichever is shown.
+        </p>
+
+        <p className="label" style={{ marginBottom: 4 }}>📱 UPI QR</p>
+        <div className="row">
+          <div style={{ minWidth: 240 }}>
+            <label className="label">UPI ID (e.g. yourshop@okhdfcbank)</label>
+            <input
+              className="input"
+              defaultValue={settings.upiId || ""}
+              onBlur={(e) => saveSetting({ upiId: e.target.value.trim() })}
+              placeholder="yourname@upi"
+            />
+          </div>
+          <div style={{ minWidth: 220 }}>
+            <label className="label">Payee name shown in UPI apps</label>
+            <input
+              className="input"
+              defaultValue={settings.upiName || ""}
+              onBlur={(e) => saveSetting({ upiName: e.target.value.trim() })}
+              placeholder="Juice & Chaat Junction"
+            />
+          </div>
+        </div>
+        <p className="muted" style={{ marginTop: 8 }}>
+          When set, the &quot;UPI QR&quot; option shows a QR code for the exact order amount. Make sure
+          this is a real, currently-registered UPI ID from your GPay/PhonePe/bank app — a wrong or
+          inactive ID shows &quot;no payment account registered&quot; when scanned. Leave empty to hide
+          this option. Changes save when you click outside the field.
+        </p>
+
+        <p className="label" style={{ marginBottom: 4, marginTop: 16 }}>⚡ Razorpay</p>
+        <p className="muted" style={{ marginTop: 0 }}>
+          This is configured with two server keys — not here in Settings, for security. Add them to your
+          deployment&apos;s environment variables (same place as <code>FIREBASE_SERVICE_ACCOUNT</code>):
+        </p>
+        <ul className="muted" style={{ marginTop: 0, paddingLeft: 18 }}>
+          <li><code>RAZORPAY_KEY_ID</code> — your Razorpay Key ID</li>
+          <li><code>RAZORPAY_KEY_SECRET</code> — your Razorpay Key Secret</li>
+        </ul>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Get these from the Razorpay Dashboard → Settings → API Keys. If they&apos;re missing, that
+          option fails gracefully and the customer is told to pay at the counter instead.
+        </p>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
         <p className="section-title" style={{ marginTop: 0 }}>Shops</p>
         <form onSubmit={addShop} className="row" style={{ marginBottom: 12 }}>
           <input
@@ -187,13 +241,15 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
                   </div>
                 </td>
                 <td style={{ whiteSpace: "nowrap" }}>
-                  <label className="btn-small" style={{ cursor: "pointer" }}>
-                    {s.logo ? "🖼️ Change logo" : "🖼️ Upload logo"}
-                    <input type="file" accept="image/*" hidden onChange={(e) => onPickLogo(e, s)} />
-                  </label>{" "}
-                  {s.logo && <button className="btn-small" onClick={() => removeLogo(s)}>✕ Logo</button>}{" "}
-                  <button className="btn-small" onClick={() => renameShop(s)}>Rename</button>{" "}
-                  <button className="btn-ghost" onClick={() => removeShop(s)}>Delete</button>
+                  <div className="row-actions">
+                    <label className="btn-small" style={{ cursor: "pointer" }}>
+                      {s.logo ? "🖼️ Change logo" : "🖼️ Upload logo"}
+                      <input type="file" accept="image/*" hidden onChange={(e) => onPickLogo(e, s)} />
+                    </label>
+                    {s.logo && <button className="btn-small" onClick={() => removeLogo(s)}>✕ Logo</button>}
+                    <button className="btn-small" onClick={() => renameShop(s)}>Rename</button>
+                    <button className="btn-ghost" onClick={() => removeShop(s)}>Delete</button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -272,20 +328,18 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
                       {isOwner && !isSuper && (u.email || "").toLowerCase() !== (userEmail || "").toLowerCase() ? (
                         <span className="muted">—</span>
                       ) : (
-                        <>
+                        <div className="row-actions">
                           {isSuper && (
-                            <>
-                              <button className="btn-small" onClick={() => setUserRole(u, isOwner ? "shopkeeper" : "owner")}>
-                                {isOwner ? "Make Shopkeeper" : "Make Owner"}
-                              </button>{" "}
-                            </>
+                            <button className="btn-small" onClick={() => setUserRole(u, isOwner ? "shopkeeper" : "owner")}>
+                              {isOwner ? "Make Shopkeeper" : "Make Owner"}
+                            </button>
                           )}
-                          <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>{" "}
+                          <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>
                           <button className="btn-small" onClick={() => userAction(u, u.disabled ? "enable" : "disable")}>
                             {u.disabled ? "Enable" : "Disable"}
-                          </button>{" "}
+                          </button>
                           <button className="btn-ghost" onClick={() => userAction(u, "delete")}>Delete</button>
-                        </>
+                        </div>
                       )}
                     </td>
                   </tr>

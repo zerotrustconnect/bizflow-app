@@ -8,6 +8,7 @@ import { collection, doc, onSnapshot, query, orderBy } from "firebase/firestore"
 import { auth, db } from "@/lib/firebase";
 import SummaryPanel from "@/components/SummaryPanel";
 import PosPanel from "@/components/PosPanel";
+import SalesHistoryPanel from "@/components/SalesHistoryPanel";
 import MenuManager from "@/components/MenuManager";
 import ExpensesPanel from "@/components/ExpensesPanel";
 import SettingsPanel from "@/components/SettingsPanel";
@@ -19,6 +20,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
   const [tab, setTab] = useState("pos");
+  const [editSale, setEditSale] = useState(null);
   const [settings, setSettings] = useState(null);
   const [shops, setShops] = useState([]);
   const [shopChoice, setShopChoice] = useState("");
@@ -84,6 +86,11 @@ export default function AdminPage() {
     if (typeof window !== "undefined") localStorage.setItem("bizflow-shop", id);
   }
 
+  function goEditSale(sale) {
+    setEditSale(sale);
+    setTab("pos");
+  }
+
   if (!user || role === null) {
     return <p style={{ padding: 40, textAlign: "center" }}>Loading…</p>;
   }
@@ -93,6 +100,7 @@ export default function AdminPage() {
       ? [
           { id: "summary", label: "📊 Summary" },
           { id: "pos", label: "🧾 New Sale" },
+          { id: "history", label: "📜 Sales History" },
           { id: "menu", label: "🍽️ Menu Items" },
           { id: "purchases", label: "🛒 Purchases" },
           { id: "expenses", label: "🧺 Expenses" },
@@ -100,7 +108,10 @@ export default function AdminPage() {
           { id: "analytics", label: "📈 Analytics" },
           { id: "settings", label: "⚙️ Settings" },
         ]
-      : [{ id: "pos", label: "🧾 Daily Sales" }];
+      : [
+          { id: "pos", label: "🧾 New Sale" },
+          { id: "history", label: "📜 Sales History" },
+        ];
   const activeTab = TABS.some((t) => t.id === tab) ? tab : "pos";
 
   const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {}, isSuper };
@@ -148,7 +159,10 @@ export default function AdminPage() {
 
         {activeTab === "summary" && role === "owner" && <SummaryPanel {...panelProps} />}
         {activeTab === "analytics" && role === "owner" && <AnalyticsPanel {...panelProps} />}
-        {activeTab === "pos" && <PosPanel {...panelProps} />}
+        {activeTab === "pos" && (
+          <PosPanel {...panelProps} initialEdit={editSale} onEditConsumed={() => setEditSale(null)} />
+        )}
+        {activeTab === "history" && <SalesHistoryPanel {...panelProps} onEdit={goEditSale} />}
         {activeTab === "menu" && role === "owner" && <MenuManager {...panelProps} />}
         {activeTab === "purchases" && role === "owner" && <PurchasesPanel {...panelProps} />}
         {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}
