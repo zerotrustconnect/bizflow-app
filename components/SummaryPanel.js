@@ -48,7 +48,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
     return () => { u1(); u2(); u3(); };
   }, []);
 
-  // Bestseller sync: compute the top-selling items (by qty, trailing 30 days)
+  // Bestseller sync: compute the top 5 selling items (by qty, trailing 30 days)
   // per shop and flag them on the public menuItems docs so the Menu page and
   // POS page can show a badge without needing access to the sales collection.
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
     const bestsellerIds = new Set();
     for (const key of Object.keys(byShop)) {
       byShop[key].sort((a, b) => b[1] - a[1]);
-      for (const [id] of byShop[key].slice(0, 3)) bestsellerIds.add(id);
+      for (const [id] of byShop[key].slice(0, 5)) bestsellerIds.add(id);
     }
 
     const toUpdate = menuItems.filter(
