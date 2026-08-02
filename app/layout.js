@@ -1,8 +1,8 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "BizFlow — Business Management",
-  description: "Menu display, point of sale, expenses and profit tracking for small shops",
+  title: "Juice and Chat Junction",
+  description: "Juice and Chat Junction — fresh juices, chaat and more. Live menu and prices.",
 };
 
 export default function RootLayout({ children }) {
