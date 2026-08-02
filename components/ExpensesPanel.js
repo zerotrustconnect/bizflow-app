@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
+import { matchShop } from "@/lib/constants";
 
 const CATEGORIES = ["Milk & Dairy", "Fruits & Vegetables", "Groceries", "Gas / Fuel", "Packaging", "Rent", "Staff", "Electricity", "Other"];
 
@@ -16,30 +17,37 @@ function todayStr() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export default function ExpensesPanel() {
-  const [expenses, setExpenses] = useState([]);
+export default function ExpensesPanel({ role, shopId, defaultShopId }) {
+  const [all, setAll] = useState([]);
   const [desc, setDesc] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayStr());
   const [busy, setBusy] = useState(false);
 
+  const isOwner = role === "owner";
+
   useEffect(() => {
-    const q = query(collection(db, "expenses"), orderBy("date", "desc"), limit(100));
+    const q = query(collection(db, "expenses"), orderBy("date", "desc"), limit(200));
     return onSnapshot(q, (snap) =>
-      setExpenses(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      setAll(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
   }, []);
+
+  const expenses = all.filter((x) => matchShop(x.shopId, shopId, defaultShopId));
 
   async function addExpense(e) {
     e.preventDefault();
     if (!desc.trim() || !amount) return;
     setBusy(true);
+    const effectiveDate = isOwner ? date : todayStr(); // shopkeeper: always today
     await addDoc(collection(db, "expenses"), {
       description: desc.trim(),
       category,
       amount: Number(amount),
-      date: Timestamp.fromDate(new Date(date + "T12:00:00")),
+      date: Timestamp.fromDate(new Date(effectiveDate + "T12:00:00")),
+      shopId: shopId || null,
+      backdated: isOwner && effectiveDate !== todayStr(),
       createdAt: serverTimestamp(),
     });
     setDesc(""); setAmount(""); setBusy(false);
@@ -71,8 +79,16 @@ export default function ExpensesPanel() {
             <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="120" required />
           </div>
           <div style={{ minWidth: 150 }}>
-            <label className="label">Date</label>
-            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+            <label className="label">Date{!isOwner && " (today only)"}</label>
+            <input
+              className="input"
+              type="date"
+              value={isOwner ? date : todayStr()}
+              max={todayStr()}
+              onChange={(e) => setDate(e.target.value)}
+              disabled={!isOwner}
+              required
+            />
           </div>
           <div style={{ alignSelf: "flex-end" }}>
             <button className="btn" disabled={busy}>Add</button>

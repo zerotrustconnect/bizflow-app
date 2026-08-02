@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
@@ -11,6 +11,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [who, setWho] = useState("");
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("as");
+    if (p === "owner" || p === "shopkeeper") setWho(p);
+  }, []);
+
+  const title =
+    who === "owner" ? "Owner Login" : who === "shopkeeper" ? "Shopkeeper Login" : "BizFlow Admin";
+  const sub =
+    who === "owner"
+      ? "Sign in with your owner account"
+      : who === "shopkeeper"
+      ? "Sign in with your shopkeeper account"
+      : "Sign in to manage your shop";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -28,35 +43,29 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <div className="login-card">
-        <h1>BizFlow Admin</h1>
-        <p className="sub">Sign in to manage your shop</p>
+        <h1>{title}</h1>
+        <p className="sub">{sub}</p>
         <form onSubmit={handleSubmit}>
           <div>
             <label className="label">Email</label>
-            <input
-              className="input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-            />
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
           </div>
           <div>
             <label className="label">Password</label>
-            <input
-              className="input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           <button className="btn" style={{ width: "100%" }} disabled={busy}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
           {error && <p className="error">{error}</p>}
         </form>
+        <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
+          {who === "shopkeeper" ? (
+            <a href="/login?as=owner">Owner? Sign in here</a>
+          ) : (
+            <a href="/login?as=shopkeeper">Shopkeeper? Sign in here</a>
+          )}
+        </p>
       </div>
     </div>
   );

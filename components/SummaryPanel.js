@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, rangeOf, tsToDate } from "@/lib/format";
+import { matchShop } from "@/lib/constants";
 
 const PERIODS = [
   ["today", "Today"],
@@ -20,7 +21,7 @@ const PERIODS = [
   ["custom", "Custom range…"],
 ];
 
-export default function SummaryPanel() {
+export default function SummaryPanel({ shops = [], defaultShopId }) {
   const [sales, setSales] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
@@ -32,6 +33,7 @@ export default function SummaryPanel() {
   const [itemName, setItemName] = useState("all");
   const [variant, setVariant] = useState("all");
   const [expCat, setExpCat] = useState("all");
+  const [shopFilter, setShopFilter] = useState("all");
 
   useEffect(() => {
     const u1 = onSnapshot(collection(db, "sales"), (snap) =>
@@ -107,7 +109,8 @@ export default function SummaryPanel() {
     let totalSales = 0, cash = 0, gpay = 0, orders = 0;
     const itemMap = {}, catSales = {};
 
-    for (const s of sales.filter((x) => inRange(x.createdAt))) {
+    const effShop = shopFilter === "all" ? null : shopFilter;
+    for (const s of sales.filter((x) => inRange(x.createdAt) && matchShop(x.shopId, effShop, defaultShopId))) {
       const its = (s.items || []).map(enrich).filter(matches);
       if (its.length === 0) continue;
       const lineTotal = its.reduce((sum, it) => sum + it.price * it.qty, 0);
@@ -124,7 +127,7 @@ export default function SummaryPanel() {
       }
     }
 
-    const expInRange = expenses.filter((x) => inRange(x.date || x.createdAt));
+    const expInRange = expenses.filter((x) => inRange(x.date || x.createdAt) && matchShop(x.shopId, effShop, defaultShopId));
     const expFiltered = expInRange.filter((x) => expCat === "all" || (x.category || "Other") === expCat);
     const totalExpenses = expFiltered.reduce((sum, x) => sum + (x.amount || 0), 0);
     const expByCat = {};
@@ -138,7 +141,7 @@ export default function SummaryPanel() {
       catSales: Object.entries(catSales).sort((a, b) => b[1] - a[1]),
       expByCat: Object.entries(expByCat).sort((a, b) => b[1] - a[1]),
     };
-  }, [sales, expenses, period, from, to, cat, itemName, variant, expCat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sales, expenses, period, from, to, cat, itemName, variant, expCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const profit = report.totalSales - report.totalExpenses;
   const filtersActive = cat !== "all" || itemName !== "all" || variant !== "all" || expCat !== "all";
@@ -147,6 +150,15 @@ export default function SummaryPanel() {
     <div>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="filter-bar">
+          {shops.length > 0 && (
+            <div className="f">
+              <label className="label">Shop</label>
+              <select className="input" value={shopFilter} onChange={(e) => setShopFilter(e.target.value)}>
+                <option value="all">All shops</option>
+                {shops.map((sh) => <option key={sh.id} value={sh.id}>{sh.name}</option>)}
+              </select>
+            </div>
+          )}
           <div className="f">
             <label className="label">Period</label>
             <select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}>

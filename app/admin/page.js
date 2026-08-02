@@ -1,26 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { collection, doc, onSnapshot, query, orderBy } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import SummaryPanel from "@/components/SummaryPanel";
 import PosPanel from "@/components/PosPanel";
 import MenuManager from "@/components/MenuManager";
 import ExpensesPanel from "@/components/ExpensesPanel";
-
-const TABS = [
-  { id: "summary", label: "📊 Summary" },
-  { id: "pos", label: "🧾 New Sale" },
-  { id: "menu", label: "🍽️ Menu Items" },
-  { id: "expenses", label: "🧺 Expenses" },
-];
+import SettingsPanel from "@/components/SettingsPanel";
 
 export default function AdminPage() {
   const router = useRouter();
-  const [user, setUser] = useState(undefined); // undefined = loading
+  const [user, setUser] = useState(undefined);
   const [tab, setTab] = useState("pos");
+  const [settings, setSettings] = useState(null);
+  const [shops, setShops] = useState([]);
+  const [shopChoice, setShopChoice] = useState("");
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -30,23 +28,84 @@ export default function AdminPage() {
     return unsub;
   }, [router]);
 
-  if (!user) {
+  useEffect(() => {
+    const u1 = onSnapshot(
+      doc(db, "settings", "app"),
+      (snap) => setSettings(snap.exists() ? snap.data() : {}),
+      () => setSettings({}) // rules not published yet — don't block the page
+    );
+    const u2 = onSnapshot(
+      query(collection(db, "shops"), orderBy("createdAt")),
+      (snap) => setShops(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => setShops([])
+    );
+    return () => { u1(); u2(); };
+  }, []);
+
+  useEffect(() => {
+    const saved = typeof window !== "undefined" && localStorage.getItem("bizflow-shop");
+    if (saved) setShopChoice(saved);
+  }, []);
+
+  const role = useMemo(() => {
+    if (!user || settings === null) return null;
+    const owners = (settings.ownerEmails || []).map((e) => String(e).toLowerCase().trim()).filter(Boolean);
+    if (owners.length === 0) return "owner"; // not configured yet — don't lock anyone out
+    return owners.includes((user.email || "").toLowerCase()) ? "owner" : "shopkeeper";
+  }, [user, settings]);
+
+  const defaultShopId = shops[0]?.id || null;
+  const validChoice = shops.some((s) => s.id === shopChoice);
+  const shopId = validChoice ? shopChoice : defaultShopId;
+
+  function pickShop(id) {
+    setShopChoice(id);
+    if (typeof window !== "undefined") localStorage.setItem("bizflow-shop", id);
+  }
+
+  if (!user || role === null) {
     return <p style={{ padding: 40, textAlign: "center" }}>Loading…</p>;
   }
+
+  const TABS =
+    role === "owner"
+      ? [
+          { id: "summary", label: "📊 Summary" },
+          { id: "pos", label: "🧾 New Sale" },
+          { id: "menu", label: "🍽️ Menu Items" },
+          { id: "expenses", label: "🧺 Expenses" },
+          { id: "settings", label: "⚙️ Settings" },
+        ]
+      : [{ id: "pos", label: "🧾 Daily Sales" }];
+  const activeTab = TABS.some((t) => t.id === tab) ? tab : "pos";
+
+  const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {} };
 
   return (
     <div>
       <div className="admin-topbar">
-        <div className="logo">
-          Biz<span>Flow</span> Admin
+        <div className="row">
+          <div className="logo">Biz<span>Flow</span> Admin</div>
+          <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
+            {role === "owner" ? "Owner" : "Shopkeeper"}
+          </span>
+          {shops.length > 0 && (
+            <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
+              {shops.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="row">
-          <Link href="/" target="_blank" style={{ color: "#94a3b8", fontSize: 14 }}>
+          <Link
+            href={shopId ? "/?shop=" + shopId : "/"}
+            target="_blank"
+            style={{ color: "#94a3b8", fontSize: 14 }}
+          >
             View menu screen ↗
           </Link>
-          <button className="btn-small" onClick={() => signOut(auth)}>
-            Sign out
-          </button>
+          <button className="btn-small" onClick={() => signOut(auth)}>Sign out</button>
         </div>
       </div>
 
@@ -55,7 +114,7 @@ export default function AdminPage() {
           {TABS.map((t) => (
             <button
               key={t.id}
-              className={"tab" + (tab === t.id ? " active" : "")}
+              className={"tab" + (activeTab === t.id ? " active" : "")}
               onClick={() => setTab(t.id)}
             >
               {t.label}
@@ -63,10 +122,13 @@ export default function AdminPage() {
           ))}
         </div>
 
-        {tab === "summary" && <SummaryPanel />}
-        {tab === "pos" && <PosPanel />}
-        {tab === "menu" && <MenuManager />}
-        {tab === "expenses" && <ExpensesPanel />}
+        {activeTab === "summary" && role === "owner" && <SummaryPanel {...panelProps} />}
+        {activeTab === "pos" && <PosPanel {...panelProps} />}
+        {activeTab === "menu" && role === "owner" && <MenuManager {...panelProps} />}
+        {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}
+        {activeTab === "settings" && role === "owner" && (
+          <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} />
+        )}
       </div>
     </div>
   );

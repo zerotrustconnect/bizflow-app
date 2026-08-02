@@ -7,21 +7,61 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
+import {
+  CATEGORY_OPTIONS, matchShop, sortCategories, quantityOptionsFor,
+} from "@/lib/constants";
+import { fileToResizedDataUrl } from "@/lib/image";
 
-export default function MenuManager() {
-  const [items, setItems] = useState([]);
+export default function MenuManager({ role, shopId, defaultShopId }) {
+  const [allItems, setAllItems] = useState([]);
   const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [variant, setVariant] = useState("");
+  const [taxEnabled, setTaxEnabled] = useState(false);
+  const [taxRate, setTaxRate] = useState("");
   const [busy, setBusy] = useState(false);
+  const [imageData, setImageData] = useState("");
+
+  // Column filters
+  const [fSearch, setFSearch] = useState("");
+  const [fCat, setFCat] = useState("all");
+  const [fQty, setFQty] = useState("all");
+  const [fStock, setFStock] = useState("all");
+  const [fTax, setFTax] = useState("all");
 
   useEffect(() => {
     const q = query(collection(db, "menuItems"), orderBy("name"));
     return onSnapshot(q, (snap) =>
-      setItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      setAllItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
   }, []);
+
+  const items = allItems.filter((i) => matchShop(i.shopId, shopId, defaultShopId));
+
+  const term = fSearch.trim().toLowerCase();
+  const filtered = items.filter((i) => {
+    if (term && !(i.name.toLowerCase().includes(term) || (i.description || "").toLowerCase().includes(term))) return false;
+    if (fCat !== "all" && (i.category || "Menu") !== fCat) return false;
+    if (fQty !== "all" && (i.variant || "") !== fQty) return false;
+    if (fStock === "in" && i.available === false) return false;
+    if (fStock === "out" && i.available !== false) return false;
+    if (fTax === "on" && i.taxEnabled !== true) return false;
+    if (fTax === "off" && i.taxEnabled === true) return false;
+    return true;
+  });
+  const groupedCats = sortCategories([...new Set(filtered.map((i) => i.category || "Menu"))]);
+  const existingCats = sortCategories([...new Set(items.map((i) => i.category || "Menu"))]);
+  const existingQtys = [...new Set(items.map((i) => i.variant).filter(Boolean))];
+  const filtersActive = term || fCat !== "all" || fQty !== "all" || fStock !== "all" || fTax !== "all";
+
+  const addQtyOptions = quantityOptionsFor(category);
+
+  function pickCategory(c) {
+    setCategory(c);
+    if (variant && !quantityOptionsFor(c).includes(variant)) setVariant("");
+  }
 
   async function addItem(e) {
     e.preventDefault();
@@ -29,33 +69,65 @@ export default function MenuManager() {
     setBusy(true);
     await addDoc(collection(db, "menuItems"), {
       name: name.trim(),
+      description: desc.trim(),
       price: Number(price),
-      category: category.trim() || "Menu",
-      variant: variant.trim(),
+      category: category || "Menu",
+      variant,
+      taxEnabled,
+      taxRate: taxRate === "" ? 0 : Number(taxRate),
+      image: imageData || "",
       available: true,
+      shopId: shopId || null,
       createdAt: serverTimestamp(),
     });
-    setName(""); setPrice(""); setVariant(""); setBusy(false);
+    setName(""); setDesc(""); setPrice(""); setVariant(""); setImageData("");
+    setTaxEnabled(false); setTaxRate("");
+    setBusy(false);
+  }
+
+  async function onPickImage(e, item) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const url = await fileToResizedDataUrl(file);
+      if (item) await updateDoc(doc(db, "menuItems", item.id), { image: url });
+      else setImageData(url);
+    } catch (err) {
+      alert(err.message || "Could not process image.");
+    }
+  }
+
+  async function removeImage(item) {
+    await updateDoc(doc(db, "menuItems", item.id), { image: "" });
   }
 
   async function changePrice(item) {
-    const next = prompt(`New price for ${item.name} (₹):`, item.price);
+    const next = prompt(`New selling price for ${item.name} (₹):`, item.price);
     if (next === null) return;
     const n = Number(next);
     if (isNaN(n) || n < 0) return alert("Enter a valid price.");
     await updateDoc(doc(db, "menuItems", item.id), { price: n });
   }
 
-  async function changeVariant(item) {
-    const next = prompt(
-      `Quantity / variant for ${item.name} (e.g. 500 ML, 1 L — leave empty for none):`,
-      item.variant || ""
-    );
-    if (next === null) return;
-    await updateDoc(doc(db, "menuItems", item.id), { variant: next.trim() });
+  async function setVariantFor(item, v) {
+    await updateDoc(doc(db, "menuItems", item.id), { variant: v });
   }
 
-  async function toggle(item) {
+  async function toggleTax(item) {
+    if (item.taxEnabled) {
+      await updateDoc(doc(db, "menuItems", item.id), { taxEnabled: false });
+    } else {
+      const rate = prompt(`Tax rate % for ${item.name}:`, item.taxRate || 5);
+      if (rate === null) return;
+      await updateDoc(doc(db, "menuItems", item.id), {
+        taxEnabled: true,
+        taxRate: Number(rate) || 0,
+      });
+    }
+  }
+
+  async function toggleStock(item) {
     await updateDoc(doc(db, "menuItems", item.id), {
       available: item.available === false,
     });
@@ -67,68 +139,198 @@ export default function MenuManager() {
     }
   }
 
+  function renderRow(i) {
+    const qtyOpts = quantityOptionsFor(i.category || "Menu");
+    return (
+      <tr key={i.id}>
+        <td style={{ fontWeight: 600 }}>
+          <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+            {i.image && <img className="admin-thumb" src={i.image} alt="" />}
+            <div>
+              {i.name}
+              {i.description && <div className="muted" style={{ fontSize: 12, fontWeight: 400 }}>{i.description}</div>}
+              <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                <label className="btn-small" style={{ cursor: "pointer", fontSize: 11 }}>
+                  {i.image ? "📷 Change" : "📷 Add photo"}
+                  <input type="file" accept="image/*" hidden onChange={(e) => onPickImage(e, i)} />
+                </label>
+                {i.image && (
+                  <button type="button" className="btn-small" style={{ fontSize: 11 }} onClick={() => removeImage(i)}>✕ Remove</button>
+                )}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <select
+            className="input"
+            style={{ width: 110, padding: "4px 8px" }}
+            value={i.variant || ""}
+            onChange={(e) => setVariantFor(i, e.target.value)}
+          >
+            <option value="">—</option>
+            {qtyOpts.map((q) => <option key={q} value={q}>{q}</option>)}
+            {i.variant && !qtyOpts.includes(i.variant) && (
+              <option value={i.variant}>{i.variant}</option>
+            )}
+          </select>
+        </td>
+        <td>{inr(i.price)} <button className="btn-small" onClick={() => changePrice(i)}>Edit</button></td>
+        <td>
+          <button className="btn-small" onClick={() => toggleTax(i)}>
+            {i.taxEnabled ? (i.taxRate || 0) + "% ✓" : "Off"}
+          </button>
+        </td>
+        <td>
+          <span className={"badge" + (i.available === false ? " off" : "")}>
+            {i.available === false ? "Out of stock" : "In stock"}
+          </span>{" "}
+          <button className="btn-small" onClick={() => toggleStock(i)}>
+            {i.available === false ? "Restock" : "Out"}
+          </button>
+        </td>
+        <td><button className="btn-ghost" onClick={() => remove(i)}>Delete</button></td>
+      </tr>
+    );
+  }
+
   return (
     <div>
       <div className="card">
         <p className="section-title" style={{ marginTop: 0 }}>Add menu item</p>
-        <form onSubmit={addItem} className="row">
-          <div style={{ flex: 2, minWidth: 150 }}>
-            <label className="label">Item name</label>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Masala Chai" required />
+        <form onSubmit={addItem}>
+          <div className="row" style={{ marginBottom: 10 }}>
+            <div style={{ flex: 2, minWidth: 150 }}>
+              <label className="label">Item name *</label>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Masala Chai" required />
+            </div>
+            <div style={{ flex: 2, minWidth: 160 }}>
+              <label className="label">Description (optional)</label>
+              <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Fresh, made to order" />
+            </div>
+            <div style={{ flex: 1, minWidth: 150 }}>
+              <label className="label">Category *</label>
+              <select className="input" value={category} onChange={(e) => pickCategory(e.target.value)} required>
+                <option value="">Select category</option>
+                {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                {existingCats
+                  .filter((c) => c && !CATEGORY_OPTIONS.includes(c))
+                  .map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div style={{ flex: 1, minWidth: 130 }}>
+              <label className="label">Quantity</label>
+              <select className="input" value={variant} onChange={(e) => setVariant(e.target.value)}>
+                <option value="">Select quantity</option>
+                {addQtyOptions.map((q) => <option key={q} value={q}>{q}</option>)}
+              </select>
+            </div>
           </div>
-          <div style={{ flex: 1, minWidth: 90 }}>
-            <label className="label">Price (₹)</label>
-            <input className="input" type="number" min="0" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15" required />
-          </div>
-          <div style={{ flex: 1, minWidth: 130 }}>
-            <label className="label">Category</label>
-            <input className="input" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Tea / Juice / Snacks" list="cats" />
-            <datalist id="cats">
-              {[...new Set(items.map((i) => i.category))].map((c) => c && <option key={c} value={c} />)}
-            </datalist>
-          </div>
-          <div style={{ flex: 1, minWidth: 130 }}>
-            <label className="label">Quantity / variant (optional)</label>
-            <input className="input" value={variant} onChange={(e) => setVariant(e.target.value)} placeholder="500 ML / 1 L / 750 ML" list="vars" />
-            <datalist id="vars">
-              {[...new Set(items.map((i) => i.variant))].map((v) => v && <option key={v} value={v} />)}
-            </datalist>
-          </div>
-          <div style={{ alignSelf: "flex-end" }}>
-            <button className="btn" disabled={busy}>Add</button>
+          <div className="row">
+            <div style={{ flex: 1, minWidth: 100 }}>
+              <label className="label">Selling price (₹) *</label>
+              <input className="input" type="number" min="0" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15" required />
+            </div>
+            <div style={{ minWidth: 180 }}>
+              <label className="label">Photo (optional)</label>
+              <div className="row" style={{ gap: 8 }}>
+                {imageData && <img className="img-preview" src={imageData} alt="preview" />}
+                <label className="btn-small" style={{ cursor: "pointer" }}>
+                  {imageData ? "Change" : "📷 Upload"}
+                  <input type="file" accept="image/*" hidden onChange={(e) => onPickImage(e, null)} />
+                </label>
+                {imageData && (
+                  <button type="button" className="btn-ghost" onClick={() => setImageData("")}>✕</button>
+                )}
+              </div>
+            </div>
+            <div style={{ minWidth: 120 }}>
+              <label className="label">Tax</label>
+              <div className="switch-row" style={{ padding: "6px 0" }}>
+                <input type="checkbox" checked={taxEnabled} onChange={(e) => setTaxEnabled(e.target.checked)} />
+                <input
+                  className="input"
+                  type="number" min="0" max="28" step="0.1"
+                  style={{ width: 90 }}
+                  value={taxRate}
+                  onChange={(e) => setTaxRate(e.target.value)}
+                  placeholder="% rate"
+                  disabled={!taxEnabled}
+                />
+              </div>
+            </div>
+            <div style={{ alignSelf: "flex-end" }}>
+              <button className="btn" disabled={busy}>Add item</button>
+            </div>
           </div>
         </form>
       </div>
 
-      <p className="section-title">Menu ({items.length} items)</p>
+      <p className="section-title">
+        Menu ({filtered.length}{filtersActive ? " of " + items.length : ""} items{shopId ? " in this shop" : ""})
+      </p>
       <div className="card" style={{ overflowX: "auto" }}>
+        <div className="filter-bar">
+          <div className="f">
+            <label className="label">Search item</label>
+            <input className="input" placeholder="🔍 Name or description…" value={fSearch} onChange={(e) => setFSearch(e.target.value)} />
+          </div>
+          <div className="f">
+            <label className="label">Category</label>
+            <select className="input" value={fCat} onChange={(e) => setFCat(e.target.value)}>
+              <option value="all">All categories</option>
+              {existingCats.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="f">
+            <label className="label">Quantity</label>
+            <select className="input" value={fQty} onChange={(e) => setFQty(e.target.value)}>
+              <option value="all">All quantities</option>
+              {existingQtys.map((q) => <option key={q} value={q}>{q}</option>)}
+            </select>
+          </div>
+          <div className="f">
+            <label className="label">Stock</label>
+            <select className="input" value={fStock} onChange={(e) => setFStock(e.target.value)}>
+              <option value="all">All</option>
+              <option value="in">In stock</option>
+              <option value="out">Out of stock</option>
+            </select>
+          </div>
+          <div className="f">
+            <label className="label">Tax</label>
+            <select className="input" value={fTax} onChange={(e) => setFTax(e.target.value)}>
+              <option value="all">All</option>
+              <option value="on">Tax on</option>
+              <option value="off">Tax off</option>
+            </select>
+          </div>
+          {filtersActive && (
+            <button
+              className="btn-small"
+              style={{ alignSelf: "flex-end", padding: "10px 14px" }}
+              onClick={() => { setFSearch(""); setFCat("all"); setFQty("all"); setFStock("all"); setFTax("all"); }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         <table className="table">
           <thead>
-            <tr><th>Item</th><th>Variant</th><th>Category</th><th>Price</th><th>Status</th><th></th></tr>
+            <tr><th>Item</th><th>Quantity</th><th>Price</th><th>Tax</th><th>Stock</th><th></th></tr>
           </thead>
           <tbody>
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td style={{ fontWeight: 600 }}>{i.name}</td>
-                <td>
-                  <span className="variant-tag">{i.variant || "—"}</span>{" "}
-                  <button className="btn-small" onClick={() => changeVariant(i)}>Edit</button>
-                </td>
-                <td className="muted">{i.category}</td>
-                <td>{inr(i.price)} <button className="btn-small" onClick={() => changePrice(i)}>Edit</button></td>
-                <td>
-                  <span className={"badge" + (i.available === false ? " off" : "")}>
-                    {i.available === false ? "Hidden" : "On menu"}
-                  </span>{" "}
-                  <button className="btn-small" onClick={() => toggle(i)}>
-                    {i.available === false ? "Show" : "Hide"}
-                  </button>
-                </td>
-                <td><button className="btn-ghost" onClick={() => remove(i)}>Delete</button></td>
-              </tr>
+            {groupedCats.map((cat) => (
+              [
+                <tr key={"h-" + cat}>
+                  <td colSpan={6} className="cat-row">{cat}</td>
+                </tr>,
+                ...filtered.filter((i) => (i.category || "Menu") === cat).map(renderRow),
+              ]
             ))}
-            {items.length === 0 && (
-              <tr><td colSpan={6} className="muted">No items yet — add your first item above.</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={6} className="muted">No items match. {items.length === 0 ? "Add your first item above." : "Try clearing filters."}</td></tr>
             )}
           </tbody>
         </table>
