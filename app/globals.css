@@ -236,3 +236,35 @@ input, select { font: inherit; }
   font-weight: 700;
 }
 .badge.off { background: #fef2f2; color: var(--red); }
+
+/* ---------- v2 additions ---------- */
+.pay-toggle { display: flex; gap: 8px; margin: 10px 0; }
+.pay-btn {
+  flex: 1;
+  border: 2px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.pay-btn.active-cash { border-color: var(--green); color: var(--green); background: #f0fdf4; }
+.pay-btn.active-gpay { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+.pay-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pay-badge.cash { background: #ecfdf5; color: var(--green); }
+.pay-badge.gpay { background: #eff6ff; color: #2563eb; }
+.variant-tag { color: var(--muted); font-size: 12px; font-weight: 600; }
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.filter-bar .f { min-width: 150px; flex: 1; max-width: 220px; }

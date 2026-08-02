@@ -60,7 +60,7 @@ export default function MenuDisplay() {
                 .filter((i) => (i.category || "Menu") === cat)
                 .map((i) => (
                   <div className="menu-item" key={i.id}>
-                    <span>{i.name}</span>
+                    <span>{i.name}{i.variant ? <span style={{ color: "#8fa3c0", fontSize: "0.8em" }}> · {i.variant}</span> : null}</span>
                     <span className="menu-price">{inr(i.price)}</span>
                   </div>
                 ))}
