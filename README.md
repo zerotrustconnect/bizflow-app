@@ -64,3 +64,18 @@ Open `https://your-app.vercel.app/` on the monitor's browser, press F11 for full
 - `menuItems`: name, price, category, available, createdAt
 - `sales`: items[{name, price, qty}], total, createdAt
 - `expenses`: description, category, amount, date, createdAt
+
+## In-app user management setup (one time)
+
+The Settings → Login accounts section needs a Firebase service account key:
+
+1. Firebase console → Project settings (gear) → **Service accounts** → **Generate new private key** → a JSON file downloads.
+2. Open the JSON file, copy its ENTIRE content as one line.
+3. **Vercel** → your project → Settings → Environment Variables → add:
+   - Name: `FIREBASE_SERVICE_ACCOUNT`
+   - Value: (paste the whole JSON)
+   - Redeploy.
+4. **Locally**: add one line to `.env.local`:
+   `FIREBASE_SERVICE_ACCOUNT={"type":"service_account",...}` (the whole JSON on one line), then restart `npm run dev`.
+
+Keep this key secret — it grants full admin access to your Firebase project. Never commit it to git (.env.local is already git-ignored).

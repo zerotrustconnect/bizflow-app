@@ -1,12 +1,12 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Juice and Chat Junction",
+  title: "Juice & Chaat Junction",
   description: "Fresh juices, chaat and more. Live menu and prices.",
   openGraph: {
-    title: "Juice and Chat Junction",
+    title: "Juice & Chaat Junction",
     description: "Fresh juices, chaat and more. Live menu and prices.",
-    siteName: "Juice and Chat Junction",
+    siteName: "Juice & Chaat Junction",
     type: "website",
   },
 };

@@ -1,16 +1,83 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   collection, addDoc, updateDoc, deleteDoc, doc, setDoc, serverTimestamp,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { fileToResizedDataUrl } from "@/lib/image";
 
 export default function SettingsPanel({ settings, shops, userEmail }) {
   const [shopName, setShopName] = useState("");
   const [owners, setOwners] = useState((settings.ownerEmails || [userEmail]).join(", "));
   const [savedMsg, setSavedMsg] = useState("");
+  const [users, setUsers] = useState(null); // null = loading, [] = loaded
+  const [usersError, setUsersError] = useState("");
+  const [nuEmail, setNuEmail] = useState("");
+  const [nuPassword, setNuPassword] = useState("");
+  const [nuBusy, setNuBusy] = useState(false);
+
+  async function api(method, body) {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch("/api/users", {
+      method,
+      headers: {
+        Authorization: "Bearer " + token,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  async function loadUsers() {
+    setUsersError("");
+    try {
+      const data = await api("GET");
+      setUsers(data.users);
+    } catch (e) {
+      setUsers([]);
+      setUsersError(e.message);
+    }
+  }
+
+  useEffect(() => {
+    loadUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function createUser(e) {
+    e.preventDefault();
+    if (!nuEmail.trim() || !nuPassword) return;
+    setNuBusy(true);
+    try {
+      await api("POST", { action: "create", email: nuEmail.trim(), password: nuPassword });
+      setNuEmail(""); setNuPassword("");
+      await loadUsers();
+    } catch (err) {
+      alert(err.message);
+    }
+    setNuBusy(false);
+  }
+
+  async function userAction(u, action) {
+    let password;
+    if (action === "reset") {
+      password = prompt("New password for " + u.email + " (min 6 characters):");
+      if (!password) return;
+    }
+    if (action === "delete" && !confirm("Delete login " + u.email + "? This cannot be undone.")) return;
+    if (action === "disable" && !confirm("Disable " + u.email + "? They will not be able to sign in.")) return;
+    try {
+      await api("POST", { action, uid: u.uid, password });
+      await loadUsers();
+      if (action === "reset") alert("Password updated.");
+    } catch (err) {
+      alert(err.message);
+    }
+  }
 
   async function saveSetting(patch) {
     await setDoc(doc(db, "settings", "app"), patch, { merge: true });
@@ -72,6 +139,18 @@ export default function SettingsPanel({ settings, shops, userEmail }) {
           </label>
         </div>
         <p className="muted">When off, customers only see item name and price. Quantity is always visible to you in the admin.</p>
+        <div className="switch-row" style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 14 }}>
+          <input
+            id="sk-totals-toggle"
+            type="checkbox"
+            checked={settings.shopkeeperSeesTotals === true}
+            onChange={(e) => saveSetting({ shopkeeperSeesTotals: e.target.checked })}
+          />
+          <label htmlFor="sk-totals-toggle">
+            Allow shopkeeper to see the day&apos;s sales list and totals (Cash / GPay / Total)
+          </label>
+        </div>
+        <p className="muted">When off, the shopkeeper can only record sales — the day&apos;s totals and order list stay hidden from them. Owners always see everything.</p>
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
@@ -116,6 +195,81 @@ export default function SettingsPanel({ settings, shops, userEmail }) {
         <p className="muted" style={{ marginTop: 8 }}>
           Existing items and sales created before shops were added are counted under the first (default) shop.
           The logo appears on that shop&apos;s menu screen. Each shop&apos;s menu screen: <b>/?shop=SHOP_ID</b> — use the &quot;View menu screen&quot; link in the top bar after selecting a shop.
+        </p>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <p className="section-title" style={{ marginTop: 0 }}>Login accounts</p>
+        <form onSubmit={createUser} className="row" style={{ marginBottom: 12 }}>
+          <input
+            className="input"
+            style={{ maxWidth: 260 }}
+            type="email"
+            placeholder="new-login@yourshop.com"
+            value={nuEmail}
+            onChange={(e) => setNuEmail(e.target.value)}
+            required
+          />
+          <input
+            className="input"
+            style={{ maxWidth: 200 }}
+            type="text"
+            placeholder="Password (min 6 chars)"
+            value={nuPassword}
+            onChange={(e) => setNuPassword(e.target.value)}
+            required
+          />
+          <button className="btn" disabled={nuBusy}>{nuBusy ? "Creating…" : "Create login"}</button>
+        </form>
+        {usersError && (
+          <p className="error">
+            {usersError}
+            {usersError.includes("FIREBASE_SERVICE_ACCOUNT") || usersError.includes("Request failed")
+              ? " — check the FIREBASE_SERVICE_ACCOUNT setup (see README)."
+              : ""}
+          </p>
+        )}
+        {users === null && !usersError && <p className="muted">Loading accounts…</p>}
+        {users && users.length > 0 && (
+          <table className="table">
+            <thead>
+              <tr><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr>
+            </thead>
+            <tbody>
+              {users.map((u) => {
+                const isOwner = (settings.ownerEmails || [])
+                  .map((e) => String(e).toLowerCase().trim())
+                  .includes((u.email || "").toLowerCase());
+                return (
+                  <tr key={u.uid}>
+                    <td style={{ fontWeight: 600 }}>{u.email}</td>
+                    <td>
+                      <span className={"role-chip" + (isOwner ? " owner" : "")} style={{ color: isOwner ? undefined : "#475569" }}>
+                        {isOwner ? "Owner" : "Shopkeeper"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={"badge" + (u.disabled ? " off" : "")}>
+                        {u.disabled ? "Disabled" : "Active"}
+                      </span>
+                    </td>
+                    <td className="muted">{u.lastSignIn ? new Date(u.lastSignIn).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Never"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>{" "}
+                      <button className="btn-small" onClick={() => userAction(u, u.disabled ? "enable" : "disable")}>
+                        {u.disabled ? "Enable" : "Disable"}
+                      </button>{" "}
+                      <button className="btn-ghost" onClick={() => userAction(u, "delete")}>Delete</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        <p className="muted" style={{ marginTop: 8 }}>
+          Create shopkeeper logins here and share the email + password with your staff.
+          Add an email to the Owner list below to give it owner powers.
         </p>
       </div>
 

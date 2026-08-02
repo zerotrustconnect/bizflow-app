@@ -367,3 +367,37 @@ input, select { font: inherit; }
 .menu-thumb-ph.emoji { font-size: 26px; border-style: solid; background: #16223a; }
 
 .menu-logo { height: 60px; max-width: 160px; object-fit: contain; border-radius: 12px; background: #fff; padding: 4px; }
+
+/* ---------- v6: summary polish ---------- */
+.stat-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.stat .v { font-size: 26px; }
+.stat.profit { background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%); border: none; }
+.stat.profit .k { color: #99f6e4; }
+.stat.profit .muted { color: #5eead4; }
+.stat.profit .v { color: #fff; }
+.stat.profit .v.neg { color: #fca5a5; }
+.bar-track { background: #eef2f7; border-radius: 4px; height: 7px; width: 100%; margin-top: 6px; }
+.bar-fill { height: 7px; border-radius: 4px; background: var(--brand); min-width: 2px; }
+.bar-fill.red { background: #f87171; }
+.rank { color: var(--muted); font-weight: 700; margin-right: 8px; font-size: 13px; }
+
+/* ---------- v7: profit card contrast + analytics ---------- */
+.stat.profit { background: #062e24; border: 2px solid #10b981; }
+.stat.profit .k { color: #6ee7b7; letter-spacing: 1.5px; }
+.stat.profit .v { color: #34d399; font-size: 34px; }
+.stat.profit .v.neg { color: #f87171; }
+.stat.profit .muted { color: #6ee7b7; opacity: 0.75; }
+
+.chart-row { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin-top: 10px; }
+.cbar { flex: 1; background: var(--brand); border-radius: 3px 3px 0 0; min-height: 2px; }
+.cbar:hover { background: #14b8a6; }
+.chart-x { display: flex; gap: 3px; font-size: 10px; color: var(--muted); margin-top: 4px; }
+.chart-x span { flex: 1; text-align: center; overflow: hidden; }
+.split-bar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; color: #fff; font-weight: 700; font-size: 13px; margin-top: 10px; }
+.split-bar > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.split-cash { background: #16a34a; }
+.split-gpay { background: #2563eb; }
+.mrow { display: grid; grid-template-columns: 64px 1fr 90px; gap: 10px; align-items: center; padding: 6px 0; }
+.mbar { height: 10px; border-radius: 5px; }
+.mbar.sales { background: var(--brand); }
+.mbar.exp { background: #f87171; margin-top: 3px; }

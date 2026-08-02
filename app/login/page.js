@@ -19,7 +19,7 @@ export default function LoginPage() {
   }, []);
 
   const title =
-    who === "owner" ? "Owner Login" : who === "shopkeeper" ? "Shopkeeper Login" : "BizFlow Admin";
+    who === "owner" ? "Owner Login" : who === "shopkeeper" ? "Shopkeeper Login" : "Juice & Chaat Junction";
   const sub =
     who === "owner"
       ? "Sign in with your owner account"

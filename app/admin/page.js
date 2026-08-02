@@ -11,6 +11,7 @@ import PosPanel from "@/components/PosPanel";
 import MenuManager from "@/components/MenuManager";
 import ExpensesPanel from "@/components/ExpensesPanel";
 import SettingsPanel from "@/components/SettingsPanel";
+import AnalyticsPanel from "@/components/AnalyticsPanel";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -74,6 +75,7 @@ export default function AdminPage() {
           { id: "pos", label: "🧾 New Sale" },
           { id: "menu", label: "🍽️ Menu Items" },
           { id: "expenses", label: "🧺 Expenses" },
+          { id: "analytics", label: "📈 Analytics" },
           { id: "settings", label: "⚙️ Settings" },
         ]
       : [{ id: "pos", label: "🧾 Daily Sales" }];
@@ -85,7 +87,7 @@ export default function AdminPage() {
     <div>
       <div className="admin-topbar">
         <div className="row">
-          <div className="logo">Biz<span>Flow</span> Admin</div>
+          <div className="logo">Juice &amp; <span>Chaat</span> Junction</div>
           <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
             {role === "owner" ? "Owner" : "Shopkeeper"}
           </span>
@@ -123,6 +125,7 @@ export default function AdminPage() {
         </div>
 
         {activeTab === "summary" && role === "owner" && <SummaryPanel {...panelProps} />}
+        {activeTab === "analytics" && role === "owner" && <AnalyticsPanel {...panelProps} />}
         {activeTab === "pos" && <PosPanel {...panelProps} />}
         {activeTab === "menu" && role === "owner" && <MenuManager {...panelProps} />}
         {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}

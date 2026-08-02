@@ -15,7 +15,8 @@ function todayStr() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export default function PosPanel({ role, shopId, defaultShopId }) {
+export default function PosPanel({ role, shopId, defaultShopId, settings = {} }) {
+  const canSeeTotals = role === "owner" || settings.shopkeeperSeesTotals === true;
   const [allItems, setAllItems] = useState([]);
   const [cart, setCart] = useState({});
   const [payment, setPayment] = useState("Cash");
@@ -330,7 +331,10 @@ export default function PosPanel({ role, shopId, defaultShopId }) {
           {(role === "owner" ? listDate : todayStr()) === todayStr()
             ? "Today"
             : new Date(listDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}{" "}
-          — {todays.length} orders · 💵 Cash {inr(cashTotal)} · 📱 GPay {inr(gpayTotal)} · Total {inr(cashTotal + gpayTotal)}
+          — {todays.length} orders
+          {canSeeTotals && (
+            <> · 💵 Cash {inr(cashTotal)} · 📱 GPay {inr(gpayTotal)} · Total {inr(cashTotal + gpayTotal)}</>
+          )}
         </p>
         {role === "owner" && (
           <input
@@ -359,7 +363,8 @@ export default function PosPanel({ role, shopId, defaultShopId }) {
           />
           {(payFilter !== "all" || saleSearch) && (
             <span className="muted">
-              {shownSales.length} of {todays.length} orders · {inr(shownSales.reduce((s, r) => s + (r.total || 0), 0))}
+              {shownSales.length} of {todays.length} orders
+              {canSeeTotals && <> · {inr(shownSales.reduce((s, r) => s + (r.total || 0), 0))}</>}
             </span>
           )}
         </div>

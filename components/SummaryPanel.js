@@ -236,8 +236,8 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
           <div className="v red">{inr(report.totalExpenses)}</div>
         </div>
         <div className="card stat">
-          <div className="k">Net profit</div>
-          <div className={"v " + (profit >= 0 ? "green" : "red")}>{inr(profit)}</div>
+          <div className="k" style={{ color: "var(--ink)", fontWeight: 800 }}>NET PROFIT</div>
+          <div className={"v " + (profit >= 0 ? "green" : "red")} style={{ fontWeight: 800 }}>{inr(profit)}</div>
           <div className="muted">Sales − Expenses{filtersActive ? " (filtered)" : ""}</div>
         </div>
       </div>
@@ -250,8 +250,13 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
             <tbody>
               {report.catSales.map(([c, amt]) => (
                 <tr key={c}>
-                  <td style={{ fontWeight: 600 }}>{c}</td>
-                  <td>{inr(amt)}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    {c}
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: Math.max(4, (amt / (report.catSales[0]?.[1] || 1)) * 100) + "%" }} />
+                    </div>
+                  </td>
+                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
                 </tr>
               ))}
               {report.catSales.length === 0 && <tr><td colSpan={2} className="muted">No sales in this period.</td></tr>}
@@ -264,9 +269,12 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
           <table className="table">
             <thead><tr><th>Item</th><th>Qty</th><th>Revenue</th></tr></thead>
             <tbody>
-              {report.topItems.map(([name, v]) => (
+              {report.topItems.map(([name, v], idx) => (
                 <tr key={name}>
-                  <td style={{ fontWeight: 600 }}>{name}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    <span className="rank">{idx + 1}.</span>
+                    {name}
+                  </td>
                   <td>{v.qty}</td>
                   <td>{inr(v.revenue)}</td>
                 </tr>
@@ -283,8 +291,13 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
             <tbody>
               {report.expByCat.map(([c, amt]) => (
                 <tr key={c} style={expCat !== "all" && expCat !== c ? { opacity: 0.4 } : undefined}>
-                  <td style={{ fontWeight: 600 }}>{c}</td>
-                  <td>{inr(amt)}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    {c}
+                    <div className="bar-track">
+                      <div className="bar-fill red" style={{ width: Math.max(4, (amt / (report.expByCat[0]?.[1] || 1)) * 100) + "%" }} />
+                    </div>
+                  </td>
+                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
                 </tr>
               ))}
               {report.expByCat.length === 0 && <tr><td colSpan={2} className="muted">No expenses in this period.</td></tr>}
