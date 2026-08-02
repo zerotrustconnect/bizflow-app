@@ -12,6 +12,8 @@ import MenuManager from "@/components/MenuManager";
 import ExpensesPanel from "@/components/ExpensesPanel";
 import SettingsPanel from "@/components/SettingsPanel";
 import AnalyticsPanel from "@/components/AnalyticsPanel";
+import InventoryPanel from "@/components/InventoryPanel";
+import PurchasesPanel from "@/components/PurchasesPanel";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -92,7 +94,9 @@ export default function AdminPage() {
           { id: "summary", label: "📊 Summary" },
           { id: "pos", label: "🧾 New Sale" },
           { id: "menu", label: "🍽️ Menu Items" },
+          { id: "purchases", label: "🛒 Purchases" },
           { id: "expenses", label: "🧺 Expenses" },
+          { id: "inventory", label: "📦 Inventory" },
           { id: "analytics", label: "📈 Analytics" },
           { id: "settings", label: "⚙️ Settings" },
         ]
@@ -146,7 +150,9 @@ export default function AdminPage() {
         {activeTab === "analytics" && role === "owner" && <AnalyticsPanel {...panelProps} />}
         {activeTab === "pos" && <PosPanel {...panelProps} />}
         {activeTab === "menu" && role === "owner" && <MenuManager {...panelProps} />}
+        {activeTab === "purchases" && role === "owner" && <PurchasesPanel {...panelProps} />}
         {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}
+        {activeTab === "inventory" && role === "owner" && <InventoryPanel {...panelProps} />}
         {activeTab === "settings" && role === "owner" && (
           <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} isSuper={isSuper} />
         )}

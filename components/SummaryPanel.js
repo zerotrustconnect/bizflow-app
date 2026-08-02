@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, rangeOf, tsToDate } from "@/lib/format";
-import { matchShop } from "@/lib/constants";
+import { matchShop, CATEGORY_OPTIONS, PURCHASE_CATEGORIES, EXPENSE_CATEGORIES, mergeCats } from "@/lib/constants";
 
 const PERIODS = [
   ["today", "Today"],
@@ -21,7 +21,7 @@ const PERIODS = [
   ["custom", "Custom range…"],
 ];
 
-export default function SummaryPanel({ shops = [], defaultShopId }) {
+export default function SummaryPanel({ shops = [], defaultShopId, settings = {} }) {
   const [sales, setSales] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
@@ -31,8 +31,8 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
   const [to, setTo] = useState("");
   const [cat, setCat] = useState("all");
   const [itemName, setItemName] = useState("all");
-  const [variant, setVariant] = useState("all");
   const [expCat, setExpCat] = useState("all");
+  const [purchCat, setPurchCat] = useState("all");
   const [shopFilter, setShopFilter] = useState("all");
 
   useEffect(() => {
@@ -48,7 +48,6 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
     return () => { u1(); u2(); u3(); };
   }, []);
 
-  // Lookup for older sales that were saved before category/variant were stored
   const menuMap = useMemo(() => {
     const m = {};
     for (const mi of menuItems) m[mi.id] = mi;
@@ -58,33 +57,30 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
   const enrich = (it) => ({
     ...it,
     category: it.category || menuMap[it.itemId]?.category || "Other",
-    variant: it.variant || menuMap[it.itemId]?.variant || "",
   });
 
-  // Filter options
-  const { catOptions, itemOptions, variantOptions, expCatOptions } = useMemo(() => {
-    const cats = new Set(), names = new Set(), vars = new Set(), ecats = new Set();
+  // Filter options mirror each tab's dropdown lists (plus any older values still in the data)
+  const { catOptions, itemOptions, expCatOptions, purchCatOptions } = useMemo(() => {
+    const cats = new Set(mergeCats(CATEGORY_OPTIONS, settings.menuCategories));
+    const pcats = new Set(mergeCats(PURCHASE_CATEGORIES, settings.purchaseCategories));
+    const ecats = new Set(mergeCats(EXPENSE_CATEGORIES, settings.expenseCategories));
+    const names = new Set();
     for (const mi of menuItems) {
-      if (mi.category) cats.add(mi.category);
-      names.add(mi.name);
-      if (mi.variant) vars.add(mi.variant);
+      names.add(mi.name); // Category list = exactly the Menu Items dropdown, no extras
     }
-    for (const s of sales) {
-      for (const raw of s.items || []) {
-        const it = enrich(raw);
-        cats.add(it.category);
-        names.add(it.name);
-        if (it.variant) vars.add(it.variant);
-      }
+    for (const s of sales) for (const it of s.items || []) names.add(it.name);
+    for (const x of expenses) {
+      if (x.qty) pcats.add(x.category || "Other");
+      else ecats.add(x.category || "Other");
     }
-    for (const x of expenses) ecats.add(x.category || "Other");
+    const srt = (set) => [...set].sort((a, b) => a.localeCompare(b));
     return {
-      catOptions: [...cats].sort(),
-      itemOptions: [...names].sort(),
-      variantOptions: [...vars].sort(),
-      expCatOptions: [...ecats].sort(),
+      catOptions: srt(cats),
+      itemOptions: srt(names),
+      expCatOptions: srt(ecats),
+      purchCatOptions: srt(pcats),
     };
-  }, [menuItems, sales, expenses]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [menuItems, sales, expenses, settings]);
 
   const report = useMemo(() => {
     let start, end;
@@ -103,8 +99,7 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
     };
     const matches = (it) =>
       (cat === "all" || it.category === cat) &&
-      (itemName === "all" || it.name === itemName) &&
-      (variant === "all" || it.variant === variant);
+      (itemName === "all" || it.name === itemName);
 
     let totalSales = 0, cash = 0, gpay = 0, orders = 0;
     const itemMap = {}, catSales = {};
@@ -127,24 +122,38 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
       }
     }
 
-    const expInRange = expenses.filter((x) => inRange(x.date || x.createdAt) && matchShop(x.shopId, effShop, defaultShopId));
-    const expFiltered = expInRange.filter((x) => expCat === "all" || (x.category || "Other") === expCat);
-    const totalExpenses = expFiltered.reduce((sum, x) => sum + (x.amount || 0), 0);
-    const expByCat = {};
-    for (const x of expInRange) {
-      expByCat[x.category || "Other"] = (expByCat[x.category || "Other"] || 0) + (x.amount || 0);
-    }
+    const expInRange = expenses.filter(
+      (x) => inRange(x.date || x.createdAt) && matchShop(x.shopId, effShop, defaultShopId)
+    );
+    const purchases = expInRange.filter((x) => x.qty);
+    const others = expInRange.filter((x) => !x.qty);
+
+    const purchTotal = purchases
+      .filter((x) => purchCat === "all" || (x.category || "Other") === purchCat)
+      .reduce((sum, x) => sum + (x.amount || 0), 0);
+    const otherTotal = others
+      .filter((x) => expCat === "all" || (x.category || "Other") === expCat)
+      .reduce((sum, x) => sum + (x.amount || 0), 0);
+
+    const byCat = (list) => {
+      const m = {};
+      for (const x of list) m[x.category || "Other"] = (m[x.category || "Other"] || 0) + (x.amount || 0);
+      return Object.entries(m).sort((a, b) => b[1] - a[1]);
+    };
 
     return {
-      totalSales, cash, gpay, orders, totalExpenses,
+      totalSales, cash, gpay, orders,
+      purchTotal, otherTotal,
+      totalExpenses: purchTotal + otherTotal,
       topItems: Object.entries(itemMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 12),
       catSales: Object.entries(catSales).sort((a, b) => b[1] - a[1]),
-      expByCat: Object.entries(expByCat).sort((a, b) => b[1] - a[1]),
+      purchByCat: byCat(purchases),
+      expByCat: byCat(others),
     };
-  }, [sales, expenses, period, from, to, cat, itemName, variant, expCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sales, expenses, period, from, to, cat, itemName, expCat, purchCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const profit = report.totalSales - report.totalExpenses;
-  const filtersActive = cat !== "all" || itemName !== "all" || variant !== "all" || expCat !== "all";
+  const filtersActive = cat !== "all" || itemName !== "all" || expCat !== "all" || purchCat !== "all";
 
   return (
     <div>
@@ -192,10 +201,10 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
             </select>
           </div>
           <div className="f">
-            <label className="label">Variant</label>
-            <select className="input" value={variant} onChange={(e) => setVariant(e.target.value)}>
-              <option value="all">All variants</option>
-              {variantOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+            <label className="label">Purchase category</label>
+            <select className="input" value={purchCat} onChange={(e) => setPurchCat(e.target.value)}>
+              <option value="all">All purchases</option>
+              {purchCatOptions.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div className="f">
@@ -209,7 +218,7 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
             <button
               className="btn-small"
               style={{ alignSelf: "flex-end", padding: "10px 14px" }}
-              onClick={() => { setCat("all"); setItemName("all"); setVariant("all"); setExpCat("all"); }}
+              onClick={() => { setCat("all"); setItemName("all"); setExpCat("all"); setPurchCat("all"); }}
             >
               Clear filters
             </button>
@@ -234,6 +243,7 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
         <div className="card stat">
           <div className="k">Total expenses</div>
           <div className="v red">{inr(report.totalExpenses)}</div>
+          <div className="muted">🛒 {inr(report.purchTotal)} · 🧾 {inr(report.otherTotal)}</div>
         </div>
         <div className="card stat">
           <div className="k" style={{ color: "var(--ink)", fontWeight: 800 }}>NET PROFIT</div>
@@ -265,7 +275,7 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
         </div>
 
         <div className="card">
-          <p className="section-title" style={{ marginTop: 0 }}>Item &amp; variant sales</p>
+          <p className="section-title" style={{ marginTop: 0 }}>Item sales</p>
           <table className="table">
             <thead><tr><th>Item</th><th>Qty</th><th>Revenue</th></tr></thead>
             <tbody>
@@ -285,7 +295,28 @@ export default function SummaryPanel({ shops = [], defaultShopId }) {
         </div>
 
         <div className="card">
-          <p className="section-title" style={{ marginTop: 0 }}>Expenses by category</p>
+          <p className="section-title" style={{ marginTop: 0 }}>🛒 Purchases by category</p>
+          <table className="table">
+            <thead><tr><th>Category</th><th>Amount</th></tr></thead>
+            <tbody>
+              {report.purchByCat.map(([c, amt]) => (
+                <tr key={c} style={purchCat !== "all" && purchCat !== c ? { opacity: 0.4 } : undefined}>
+                  <td style={{ fontWeight: 600 }}>
+                    {c}
+                    <div className="bar-track">
+                      <div className="bar-fill red" style={{ width: Math.max(4, (amt / (report.purchByCat[0]?.[1] || 1)) * 100) + "%" }} />
+                    </div>
+                  </td>
+                  <td style={{ verticalAlign: "top" }}>{inr(amt)}</td>
+                </tr>
+              ))}
+              {report.purchByCat.length === 0 && <tr><td colSpan={2} className="muted">No purchases in this period.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="card">
+          <p className="section-title" style={{ marginTop: 0 }}>🧾 Expenses by category</p>
           <table className="table">
             <thead><tr><th>Category</th><th>Amount</th></tr></thead>
             <tbody>

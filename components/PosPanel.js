@@ -8,6 +8,7 @@ import {
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
 import { matchShop, sortCategories } from "@/lib/constants";
+import { resolveAutoImage } from "@/lib/autoImage";
 
 function todayStr() {
   const d = new Date();
@@ -25,6 +26,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [imgFailed, setImgFailed] = useState({});
   const [listDate, setListDate] = useState(todayStr()); // owner can browse past days
 
   // POS item filters
@@ -250,6 +252,20 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
                   .filter((i) => (i.category || "Menu") === cat)
                   .map((i) => (
                     <button className="pos-item" key={i.id} onClick={() => tap(i)}>
+                      {(() => {
+                        const auto = resolveAutoImage(i);
+                        const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
+                        return src ? (
+                          <img
+                            className="pos-thumb"
+                            src={src}
+                            alt=""
+                            onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
+                          />
+                        ) : (
+                          <span className="pos-thumb-ph">{auto.emoji}</span>
+                        );
+                      })()}
                       <div className="n">
                         {i.name}
                         {i.variant && <div className="variant-tag">{i.variant}</div>}

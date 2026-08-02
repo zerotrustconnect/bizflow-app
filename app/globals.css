@@ -419,3 +419,112 @@ input, select { font: inherit; }
 .chip.cash { background: #ecfdf5; color: #15803d; border: 1px solid #86efac; }
 .chip.gpay { background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
 .chip.total { background: #0f172a; color: #fff; }
+
+/* ---------- v9: material combobox ---------- */
+.combo { position: relative; }
+.combo-list {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  max-height: 240px; overflow-y: auto; z-index: 30;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+}
+.combo-item { padding: 9px 14px; cursor: pointer; }
+.combo-item:hover { background: #f0fdfa; }
+.combo-item .muted { font-size: 12px; }
+.combo-add {
+  padding: 10px 14px; cursor: pointer; color: var(--brand);
+  font-weight: 700; border-top: 1px solid var(--line); background: #fafcfc;
+}
+.combo-add:hover { background: #f0fdfa; }
+.unit-tag {
+  background: #eef2f7; border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; font-weight: 700; color: var(--muted); white-space: nowrap;
+}
+.etype-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
+.etype-btn {
+  border: 2px solid var(--line); background: #fff; border-radius: 10px;
+  padding: 10px 18px; font-weight: 700; color: var(--muted);
+}
+.etype-btn.active { border-color: var(--brand); color: var(--brand); background: #f0fdfa; }
+
+/* ---------- v10: inventory alerts ---------- */
+.alert-banner { padding: 12px 16px; border-radius: 10px; margin-bottom: 10px; font-weight: 600; }
+.alert-red { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.alert-amber { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+.stock-badge { display: inline-block; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; }
+.stock-ok { background: #ecfdf5; color: #15803d; }
+.stock-low { background: #fef2f2; color: #b91c1c; }
+
+/* POS item images */
+.pos-thumb {
+  width: 46px; height: 46px; border-radius: 8px; object-fit: cover;
+  display: block; margin: 0 auto 6px; background: #fff; border: 1px solid var(--line);
+}
+.pos-thumb-ph {
+  width: 46px; height: 46px; border-radius: 8px; margin: 0 auto 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; background: #f3f4f6; border: 1px solid var(--line);
+}
+
+/* v10.1: bigger edge-to-edge POS images */
+.pos-item { padding: 0 0 12px; overflow: hidden; }
+.pos-item .n, .pos-item .p { padding: 0 8px; }
+.pos-thumb {
+  width: 100%; height: 104px; object-fit: cover;
+  border-radius: 0; margin: 0 0 8px; border: none;
+  border-bottom: 1px solid var(--line);
+}
+.pos-thumb-ph {
+  width: 100%; height: 104px; border-radius: 0; margin: 0 0 8px;
+  font-size: 44px; border: none; border-bottom: 1px solid var(--line);
+}
+
+/* v10.2: kill whitespace gap above POS image */
+.pos-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.pos-thumb, .pos-thumb-ph { margin-top: 0; }
+
+/* ---------- v11: compact menu board (no blank gaps, masonry columns) ---------- */
+.menu-grid {
+  display: block;
+  columns: 340px;
+  column-gap: 32px;
+}
+.menu-category {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #26344e; /* mild stroke between categories */
+}
+.menu-category h2 {
+  border-left: 3px solid #34d399;
+  padding-left: 10px;
+}
+
+/* ---------- v12: menu board — no strokes, tight packing, relevance order ---------- */
+.menu-category {
+  border-bottom: none;
+  break-inside: auto;
+  -webkit-column-break-inside: auto;
+  padding-bottom: 4px;
+  margin-bottom: 20px;
+}
+.menu-category h2 { break-after: avoid-column; }
+.menu-item { break-inside: avoid; -webkit-column-break-inside: avoid; }
+
+/* ---------- v12.1: clearer category separation on menu board ---------- */
+.menu-category { margin-bottom: 8px; }
+.menu-category h2 {
+  background: rgba(52, 211, 153, 0.12);
+  border-left: 4px solid #34d399;
+  border-radius: 8px;
+  padding: 9px 14px;
+  margin: 26px 0 12px;
+}
+.menu-category:first-child h2 { margin-top: 0; }
+.menu-item { padding: 9px 4px; }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { collection, doc, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
-import { matchShop } from "@/lib/constants";
+import { matchShop, sortForMenuBoard } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 
 export default function MenuDisplay() {
@@ -51,7 +51,7 @@ export default function MenuDisplay() {
   const visible = items
     .filter((i) => matchShop(i.shopId, selectedShop, defaultShopId))
     .sort((a, b) => (a.available === false ? 1 : 0) - (b.available === false ? 1 : 0));
-  const categories = [...new Set(visible.map((i) => i.category || "Menu"))].sort();
+  const categories = sortForMenuBoard([...new Set(visible.map((i) => i.category || "Menu"))]);
 
   return (
     <div className="menu-screen">

@@ -16,6 +16,7 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
   const [nuEmail, setNuEmail] = useState("");
   const [nuPassword, setNuPassword] = useState("");
   const [nuBusy, setNuBusy] = useState(false);
+  const [nuRole, setNuRole] = useState("shopkeeper");
 
   async function api(method, body) {
     const token = await auth.currentUser.getIdToken();
@@ -53,13 +54,22 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
     if (!nuEmail.trim() || !nuPassword) return;
     setNuBusy(true);
     try {
-      await api("POST", { action: "create", email: nuEmail.trim(), password: nuPassword });
-      setNuEmail(""); setNuPassword("");
+      await api("POST", { action: "create", email: nuEmail.trim(), password: nuPassword, role: nuRole });
+      setNuEmail(""); setNuPassword(""); setNuRole("shopkeeper");
       await loadUsers();
     } catch (err) {
       alert(err.message);
     }
     setNuBusy(false);
+  }
+
+  async function setUserRole(u, role) {
+    try {
+      await api("POST", { action: "setRole", uid: u.uid, role });
+      await loadUsers();
+    } catch (err) {
+      alert(err.message);
+    }
   }
 
   async function userAction(u, action) {
@@ -219,6 +229,10 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
             onChange={(e) => setNuPassword(e.target.value)}
             required
           />
+          <select className="input" style={{ maxWidth: 150 }} value={nuRole} onChange={(e) => setNuRole(e.target.value)}>
+            <option value="shopkeeper">Shopkeeper</option>
+            <option value="owner">Owner</option>
+          </select>
           <button className="btn" disabled={nuBusy}>{nuBusy ? "Creating…" : "Create login"}</button>
         </form>
         {usersError && (
@@ -259,6 +273,13 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
                         <span className="muted">—</span>
                       ) : (
                         <>
+                          {isSuper && (
+                            <>
+                              <button className="btn-small" onClick={() => setUserRole(u, isOwner ? "shopkeeper" : "owner")}>
+                                {isOwner ? "Make Shopkeeper" : "Make Owner"}
+                              </button>{" "}
+                            </>
+                          )}
                           <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>{" "}
                           <button className="btn-small" onClick={() => userAction(u, u.disabled ? "enable" : "disable")}>
                             {u.disabled ? "Enable" : "Disable"}

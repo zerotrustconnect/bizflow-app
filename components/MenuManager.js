@@ -3,16 +3,26 @@
 import { useEffect, useState } from "react";
 import {
   collection, onSnapshot, query, orderBy,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc, arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
 import {
-  CATEGORY_OPTIONS, matchShop, sortCategories, quantityOptionsFor,
+  CATEGORY_OPTIONS, QUANTITY_OPTIONS, NUMBER_OPTIONS, matchShop, sortCategories, quantityOptionsFor, mergeCats,
 } from "@/lib/constants";
 import { fileToResizedDataUrl } from "@/lib/image";
 
-export default function MenuManager({ role, shopId, defaultShopId }) {
+export default function MenuManager({ role, shopId, defaultShopId, settings = {} }) {
+  const menuCats = mergeCats(CATEGORY_OPTIONS, settings.menuCategories);
+
+  async function addNewCategory() {
+    const n = prompt("New category name:");
+    if (!n || !n.trim()) return null;
+    const name = n.trim();
+    await setDoc(doc(db, "settings", "app"), { menuCategories: arrayUnion(name) }, { merge: true });
+    return name;
+  }
+
   const [allItems, setAllItems] = useState([]);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
@@ -54,6 +64,12 @@ export default function MenuManager({ role, shopId, defaultShopId }) {
   const groupedCats = sortCategories([...new Set(filtered.map((i) => i.category || "Menu"))]);
   const existingCats = sortCategories([...new Set(items.map((i) => i.category || "Menu"))]);
   const existingQtys = [...new Set(items.map((i) => i.variant).filter(Boolean))];
+  const filterCats = mergeCats(menuCats, existingCats.filter(Boolean));
+  const filterQtys = [
+    ...QUANTITY_OPTIONS,
+    ...NUMBER_OPTIONS,
+    ...existingQtys.filter((q) => !QUANTITY_OPTIONS.includes(q) && !NUMBER_OPTIONS.includes(q)),
+  ];
   const filtersActive = term || fCat !== "all" || fQty !== "all" || fStock !== "all" || fTax !== "all";
 
   const addQtyOptions = quantityOptionsFor(category);
@@ -175,6 +191,27 @@ export default function MenuManager({ role, shopId, defaultShopId }) {
             )}
           </select>
         </td>
+        <td>
+          <select
+            className="input"
+            style={{ width: 150, padding: "4px 8px" }}
+            value={i.category || ""}
+            onChange={async (e) => {
+              if (e.target.value === "__add__") {
+                const n = await addNewCategory();
+                if (n) await updateDoc(doc(db, "menuItems", i.id), { category: n });
+              } else {
+                await updateDoc(doc(db, "menuItems", i.id), { category: e.target.value });
+              }
+            }}
+          >
+            {i.category && !menuCats.includes(i.category) && (
+              <option value={i.category}>{i.category} (old)</option>
+            )}
+            {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value="__add__">➕ Add new category…</option>
+          </select>
+        </td>
         <td>{inr(i.price)} <button className="btn-small" onClick={() => changePrice(i)}>Edit</button></td>
         <td>
           <button className="btn-small" onClick={() => toggleTax(i)}>
@@ -208,17 +245,25 @@ export default function MenuManager({ role, shopId, defaultShopId }) {
               <label className="label">Description (optional)</label>
               <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Fresh, made to order" />
             </div>
-            <div style={{ flex: 1, minWidth: 150 }}>
+            <div style={{ flex: 1.6, minWidth: 240 }}>
               <label className="label">Category *</label>
-              <select className="input" value={category} onChange={(e) => pickCategory(e.target.value)} required>
+              <select
+                className="input"
+                value={category}
+                onChange={async (e) => {
+                  if (e.target.value === "__add__") {
+                    const n = await addNewCategory();
+                    if (n) pickCategory(n);
+                  } else pickCategory(e.target.value);
+                }}
+                required
+              >
                 <option value="">Select category</option>
-                {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-                {existingCats
-                  .filter((c) => c && !CATEGORY_OPTIONS.includes(c))
-                  .map((c) => <option key={c} value={c}>{c}</option>)}
+                {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value="__add__">➕ Add new category…</option>
               </select>
             </div>
-            <div style={{ flex: 1, minWidth: 130 }}>
+            <div style={{ width: 150 }}>
               <label className="label">Quantity</label>
               <select className="input" value={variant} onChange={(e) => setVariant(e.target.value)}>
                 <option value="">Select quantity</option>
@@ -279,14 +324,14 @@ export default function MenuManager({ role, shopId, defaultShopId }) {
             <label className="label">Category</label>
             <select className="input" value={fCat} onChange={(e) => setFCat(e.target.value)}>
               <option value="all">All categories</option>
-              {existingCats.map((c) => <option key={c} value={c}>{c}</option>)}
+              {filterCats.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div className="f">
             <label className="label">Quantity</label>
             <select className="input" value={fQty} onChange={(e) => setFQty(e.target.value)}>
               <option value="all">All quantities</option>
-              {existingQtys.map((q) => <option key={q} value={q}>{q}</option>)}
+              {filterQtys.map((q) => <option key={q} value={q}>{q}</option>)}
             </select>
           </div>
           <div className="f">
@@ -318,19 +363,19 @@ export default function MenuManager({ role, shopId, defaultShopId }) {
 
         <table className="table">
           <thead>
-            <tr><th>Item</th><th>Quantity</th><th>Price</th><th>Tax</th><th>Stock</th><th></th></tr>
+            <tr><th>Item</th><th>Quantity</th><th>Category</th><th>Price</th><th>Tax</th><th>Stock</th><th></th></tr>
           </thead>
           <tbody>
             {groupedCats.map((cat) => (
               [
                 <tr key={"h-" + cat}>
-                  <td colSpan={6} className="cat-row">{cat}</td>
+                  <td colSpan={7} className="cat-row">{cat}</td>
                 </tr>,
                 ...filtered.filter((i) => (i.category || "Menu") === cat).map(renderRow),
               ]
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={6} className="muted">No items match. {items.length === 0 ? "Add your first item above." : "Try clearing filters."}</td></tr>
+              <tr><td colSpan={7} className="muted">No items match. {items.length === 0 ? "Add your first item above." : "Try clearing filters."}</td></tr>
             )}
           </tbody>
         </table>
