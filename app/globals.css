@@ -528,3 +528,17 @@ input, select { font: inherit; }
 }
 .menu-category:first-child h2 { margin-top: 0; }
 .menu-item { padding: 9px 4px; }
+
+/* v12.2: prominent category headers in New Sale */
+.pos-cat-head {
+  background: #f0fdfa;
+  border-left: 4px solid var(--brand);
+  color: var(--brand-dark);
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin: 0 0 10px;
+}

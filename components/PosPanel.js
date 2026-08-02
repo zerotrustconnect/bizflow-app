@@ -246,7 +246,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
           )}
           {shownCategories.map((cat) => (
             <div key={cat} style={{ marginBottom: 18 }}>
-              <p className="label" style={{ fontSize: 14 }}>{cat}</p>
+              <p className="pos-cat-head">{cat}</p>
               <div className="pos-items">
                 {shown
                   .filter((i) => (i.category || "Menu") === cat)
