@@ -401,3 +401,21 @@ input, select { font: inherit; }
 .mbar { height: 10px; border-radius: 5px; }
 .mbar.sales { background: var(--brand); }
 .mbar.exp { background: #f87171; margin-top: 3px; }
+
+/* ---------- v8: POS day summary box ---------- */
+.day-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 24px 0 14px;
+  border-left: 5px solid var(--brand);
+}
+.day-title { font-size: 17px; font-weight: 800; }
+.day-title .muted { font-weight: 600; }
+.day-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip { padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.chip.cash { background: #ecfdf5; color: #15803d; border: 1px solid #86efac; }
+.chip.gpay { background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+.chip.total { background: #0f172a; color: #fff; }

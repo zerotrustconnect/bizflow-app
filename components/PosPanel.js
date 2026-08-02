@@ -326,16 +326,20 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {} })
         </div>
       </div>
 
-      <div className="row" style={{ justifyContent: "space-between", marginTop: 24 }}>
-        <p className="section-title" style={{ margin: 0 }}>
+      <div className="card day-summary">
+        <div className="day-title">
           {(role === "owner" ? listDate : todayStr()) === todayStr()
             ? "Today"
-            : new Date(listDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}{" "}
-          — {todays.length} orders
-          {canSeeTotals && (
-            <> · 💵 Cash {inr(cashTotal)} · 📱 GPay {inr(gpayTotal)} · Total {inr(cashTotal + gpayTotal)}</>
-          )}
-        </p>
+            : new Date(listDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+          <span className="muted"> · {todays.length} orders</span>
+        </div>
+        {canSeeTotals && (
+          <div className="day-chips">
+            <span className="chip cash">💵 Cash {inr(cashTotal)}</span>
+            <span className="chip gpay">📱 GPay {inr(gpayTotal)}</span>
+            <span className="chip total">Total {inr(cashTotal + gpayTotal)}</span>
+          </div>
+        )}
         {role === "owner" && (
           <input
             className="input"
