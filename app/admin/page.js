@@ -20,6 +20,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState(null);
   const [shops, setShops] = useState([]);
   const [shopChoice, setShopChoice] = useState("");
+  const [isSuper, setIsSuper] = useState(null); // null = checking
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -48,12 +49,29 @@ export default function AdminPage() {
     if (saved) setShopChoice(saved);
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    (async () => {
+      try {
+        const t = await user.getIdToken();
+        const r = await fetch("/api/me", { headers: { Authorization: "Bearer " + t } });
+        const d = await r.json();
+        if (alive) setIsSuper(d.superAdmin === true);
+      } catch {
+        if (alive) setIsSuper(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [user]);
+
   const role = useMemo(() => {
-    if (!user || settings === null) return null;
+    if (!user || settings === null || isSuper === null) return null;
+    if (isSuper) return "owner"; // super admin: full access, resolved server-side
     const owners = (settings.ownerEmails || []).map((e) => String(e).toLowerCase().trim()).filter(Boolean);
     if (owners.length === 0) return "owner"; // not configured yet — don't lock anyone out
     return owners.includes((user.email || "").toLowerCase()) ? "owner" : "shopkeeper";
-  }, [user, settings]);
+  }, [user, settings, isSuper]);
 
   const defaultShopId = shops[0]?.id || null;
   const validChoice = shops.some((s) => s.id === shopChoice);
@@ -81,7 +99,7 @@ export default function AdminPage() {
       : [{ id: "pos", label: "🧾 Daily Sales" }];
   const activeTab = TABS.some((t) => t.id === tab) ? tab : "pos";
 
-  const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {} };
+  const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {}, isSuper };
 
   return (
     <div>
@@ -89,7 +107,7 @@ export default function AdminPage() {
         <div className="row">
           <div className="logo">Juice &amp; <span>Chaat</span> Junction</div>
           <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
-            {role === "owner" ? "Owner" : "Shopkeeper"}
+            {isSuper ? "Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
           </span>
           {shops.length > 0 && (
             <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
@@ -130,7 +148,7 @@ export default function AdminPage() {
         {activeTab === "menu" && role === "owner" && <MenuManager {...panelProps} />}
         {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}
         {activeTab === "settings" && role === "owner" && (
-          <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} />
+          <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} isSuper={isSuper} />
         )}
       </div>
     </div>

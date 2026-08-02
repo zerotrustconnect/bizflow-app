@@ -79,3 +79,12 @@ The Settings → Login accounts section needs a Firebase service account key:
    `FIREBASE_SERVICE_ACCOUNT={"type":"service_account",...}` (the whole JSON on one line), then restart `npm run dev`.
 
 Keep this key secret — it grants full admin access to your Firebase project. Never commit it to git (.env.local is already git-ignored).
+
+## Super admin (hidden)
+
+Set the environment variable `SUPER_ADMIN_EMAIL` (in `.env.local` and in Vercel) to the super admin's login email, e.g.:
+`SUPER_ADMIN_EMAIL=zerotrust.connect@gmail.com`
+
+The super admin has full access everywhere, is the only one who can manage owner accounts and the owner list,
+and is invisible to owners: the account never appears in their Login accounts list. The email lives only in
+server environment variables — it is never stored in the database or sent to the browser.

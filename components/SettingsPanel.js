@@ -7,7 +7,7 @@ import {
 import { db, auth } from "@/lib/firebase";
 import { fileToResizedDataUrl } from "@/lib/image";
 
-export default function SettingsPanel({ settings, shops, userEmail }) {
+export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
   const [owners, setOwners] = useState((settings.ownerEmails || [userEmail]).join(", "));
   const [savedMsg, setSavedMsg] = useState("");
@@ -255,11 +255,17 @@ export default function SettingsPanel({ settings, shops, userEmail }) {
                     </td>
                     <td className="muted">{u.lastSignIn ? new Date(u.lastSignIn).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Never"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>{" "}
-                      <button className="btn-small" onClick={() => userAction(u, u.disabled ? "enable" : "disable")}>
-                        {u.disabled ? "Enable" : "Disable"}
-                      </button>{" "}
-                      <button className="btn-ghost" onClick={() => userAction(u, "delete")}>Delete</button>
+                      {isOwner && !isSuper && (u.email || "").toLowerCase() !== (userEmail || "").toLowerCase() ? (
+                        <span className="muted">—</span>
+                      ) : (
+                        <>
+                          <button className="btn-small" onClick={() => userAction(u, "reset")}>Reset password</button>{" "}
+                          <button className="btn-small" onClick={() => userAction(u, u.disabled ? "enable" : "disable")}>
+                            {u.disabled ? "Enable" : "Disable"}
+                          </button>{" "}
+                          <button className="btn-ghost" onClick={() => userAction(u, "delete")}>Delete</button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
@@ -273,6 +279,7 @@ export default function SettingsPanel({ settings, shops, userEmail }) {
         </p>
       </div>
 
+      {isSuper && (
       <div className="card">
         <p className="section-title" style={{ marginTop: 0 }}>Owner accounts</p>
         <label className="label">Owner email addresses (comma separated). Every other login is a Shopkeeper.</label>
@@ -296,10 +303,10 @@ export default function SettingsPanel({ settings, shops, userEmail }) {
           {savedMsg && <span style={{ color: "var(--green)", fontWeight: 700 }}>{savedMsg}</span>}
         </div>
         <p className="muted" style={{ marginTop: 8 }}>
-          To create a shopkeeper login: Firebase Console → Authentication → Users → Add user.
-          Owners can backdate sales/expenses and change these settings; shopkeepers can only record entries for today.
+          Emails on this list get Owner powers (backdating, settings, shopkeeper accounts). Everyone else is a Shopkeeper.
         </p>
       </div>
+      )}
     </div>
   );
 }
