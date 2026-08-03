@@ -165,7 +165,6 @@ select.input { min-width: 0; padding-right: 10px; }
 .admin-topbar {
   background: linear-gradient(180deg, #0f172a 0%, #111c33 100%);
   color: #fff;
-  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.28);
 }
 .admin-topbar-top {
   display: flex;
@@ -206,8 +205,9 @@ select.input { min-width: 0; padding-right: 10px; }
 .btn-topbar-signout:active { transform: scale(0.97); }
 
 .admin-tabs-band {
-  background: #F4F5F7;
-  border-top: 1px solid var(--line);
+  background: var(--bg);
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
 }
 .admin-tabs-row {
   display: flex;
