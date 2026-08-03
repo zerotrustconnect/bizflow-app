@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   collection, onSnapshot, query, orderBy, where, getDocs,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp, increment,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate, rangeOf } from "@/lib/format";
-import { matchShop, PURCHASE_CATEGORIES, effectiveCategories } from "@/lib/constants";
+import { matchShop, PURCHASE_CATEGORIES, PURCHASE_UNITS, effectiveCategories } from "@/lib/constants";
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
-import CategoryManager from "@/components/CategoryManager";
+import SearchableSelect from "@/components/SearchableSelect";
+import PurchaseItemManager from "@/components/PurchaseItemManager";
 
 const CATEGORIES = PURCHASE_CATEGORIES; // base list; custom ones merged in-component
-const UNITS = ["kg", "g", "litre", "ml", "pcs", "pack", "dozen", "box", "bag", "bottle"];
+const UNITS = PURCHASE_UNITS;
+const MANAGE_OPTION = "➕ Manage Categories & Items";
 
 const PERIODS = [
   ["today", "Today"],
@@ -50,16 +52,18 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
 
   const isOwner = role === "owner";
   const [all, setAll] = useState([]);
+  const [inventory, setInventory] = useState([]);
   const [item, setItem] = useState("");
   const [qty, setQty] = useState("");
-  const [unit, setUnit] = useState(UNITS[0]);
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [unit, setUnit] = useState("");
+  const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [expiry, setExpiry] = useState("");
   const [date, setDate] = useState(todayStr());
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState(null);
   const [editOld, setEditOld] = useState(null);
+  const [showManage, setShowManage] = useState(false);
 
   // Report filters
   const [period, setPeriod] = useState("month");
@@ -68,10 +72,10 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
   const [catFilter, setCatFilter] = useState("all");
   const [search, setSearch] = useState("");
 
-  // If the selected category gets renamed or deleted via Manage, fall back
-  // to the first available one instead of leaving a stale/blank selection.
+  // If the selected category gets renamed or deleted via Manage, keep the
+  // form's selection valid (never leave a stale/gone category selected).
   useEffect(() => {
-    if (allCats.length && !allCats.includes(category)) setCategory(allCats[0]);
+    if (category && allCats.length && !allCats.includes(category)) setCategory("");
   }, [allCats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -91,6 +95,14 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
     );
   }, [period, from, to]);
 
+  useEffect(() => {
+    return onSnapshot(
+      collection(db, "inventory"),
+      (snap) => setInventory(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => setInventory([])
+    );
+  }, []);
+
   // purchases = expense entries that carry a quantity
   const term = search.trim().toLowerCase();
   const purchases = all.filter(
@@ -101,7 +113,36 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
       (!term || (x.description || "").toLowerCase().includes(term))
   );
   const totalAmount = purchases.reduce((s, x) => s + (x.amount || 0), 0);
-  const knownItems = [...new Set(all.filter((x) => x.qty).map((x) => x.description).filter(Boolean))].sort();
+
+  // Item catalog for the currently selected category — this is what the
+  // Item dropdown is built from, so nobody has to type a name (and risk
+  // "Bread" / "bread" / "Bread Bun" duplicates) during a normal purchase.
+  const catalogItems = useMemo(
+    () =>
+      inventory
+        .filter((i) => matchShop(i.shopId, shopId, defaultShopId) && (i.category || "Other") === category)
+        .sort((a, b) => (a.name || "").localeCompare(b.name || "")),
+    [inventory, shopId, defaultShopId, category]
+  );
+  const itemOptions = catalogItems.map((i) => ({ value: i.name, label: i.name }));
+
+  // Recently purchased items in this category — one tap to reuse instead
+  // of hunting through the full dropdown.
+  const recentItems = useMemo(() => {
+    if (!category) return [];
+    const seen = new Set();
+    const out = [];
+    for (const x of all) {
+      if (!x.qty || (x.category || "Other") !== category) continue;
+      if (!matchShop(x.shopId, shopId, defaultShopId)) continue;
+      const name = x.description;
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      out.push({ name, unit: x.unit || "" });
+      if (out.length >= 6) break;
+    }
+    return out;
+  }, [all, category, shopId, defaultShopId]);
 
   function exportReport() {
     const rows = purchases.map((x) => {
@@ -152,15 +193,28 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
     });
   }
 
-  function onItemChange(v) {
-    setItem(v);
-    const prev = all.find(
-      (x) => x.qty && (x.description || "").toLowerCase() === v.toLowerCase().trim()
-    );
-    if (prev) {
-      if (prev.category) setCategory(prev.category);
-      if (prev.unit) setUnit(prev.unit);
-    }
+  function onCategoryPick(v) {
+    if (v === MANAGE_OPTION) { setShowManage(true); return; }
+    setCategory(v);
+    setItem("");
+    setUnit("");
+  }
+
+  function onItemPick(name) {
+    setItem(name);
+    const entry = catalogItems.find((i) => i.name === name);
+    if (entry) setUnit(entry.unit || "");
+  }
+
+  function pickRecent(r) {
+    setItem(r.name);
+    if (r.unit) setUnit(r.unit);
+  }
+
+  function onCategorySync(oldName, newName) {
+    if (category !== oldName) return;
+    setCategory(newName || "");
+    if (!newName) setItem("");
   }
 
   const rate = Number(qty) > 0 && Number(amount) > 0 ? Number(amount) / Number(qty) : null;
@@ -201,8 +255,8 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
     setEditOld(x);
     setItem(x.description || "");
     setQty(String(x.qty || ""));
-    setUnit(x.unit || UNITS[0]);
-    setCategory(x.category || CATEGORIES[0]);
+    setUnit(x.unit || "");
+    setCategory(x.category || "");
     setAmount(String(x.amount || ""));
     setExpiry(toDateStr(x.expiry));
     setDate(toDateStr(x.date) || todayStr());
@@ -216,7 +270,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
 
   async function addPurchase(e) {
     e.preventDefault();
-    if (!item.trim() || !qty || !amount) return;
+    if (!category || !item.trim() || !qty || !amount) return;
     setBusy(true);
     const effectiveDate = isOwner ? date : todayStr();
     const q = Number(qty);
@@ -273,9 +327,11 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
     }
   }
 
+  const categoryOptions = allCats.map((c) => ({ value: c, label: c }));
+
   return (
     <div>
-      <div className="card">
+      <div className="card pim-purchase-card">
         <p className="section-title" style={{ marginTop: 0 }}>{editId ? "Edit purchase" : "Record a purchase"}</p>
         {editId && (
           <div className="edit-banner">
@@ -284,65 +340,79 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
           </div>
         )}
         <form onSubmit={addPurchase}>
-          <div className="row" style={{ marginBottom: 12 }}>
-            <div style={{ flex: 2, minWidth: 200 }}>
-              <label className="label">Item</label>
+          <div className="pim-flow-grid">
+            <div className="pim-field">
+              <label className="label">1. Category</label>
+              <SearchableSelect
+                value={category}
+                options={categoryOptions}
+                onChange={onCategoryPick}
+                extraOption={MANAGE_OPTION}
+                onExtra={() => setShowManage(true)}
+                placeholder="Select category…"
+              />
+            </div>
+
+            <div className="pim-field">
+              <label className="label">2. Item</label>
+              <SearchableSelect
+                value={item}
+                options={itemOptions}
+                onChange={onItemPick}
+                disabled={!category}
+                placeholder={category ? "Select item…" : "Pick a category first"}
+              />
+              {category && recentItems.length > 0 && (
+                <div className="pim-recent">
+                  <span className="pim-recent-label">Recently purchased</span>
+                  <div className="pim-recent-chips">
+                    {recentItems.map((r) => (
+                      <button
+                        type="button"
+                        key={r.name}
+                        className={"pim-chip" + (item === r.name ? " active" : "")}
+                        onClick={() => pickRecent(r)}
+                      >
+                        {r.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="pim-field pim-field-sm">
+              <label className="label">3. Quantity</label>
+              <input className="input" type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="5" required />
+            </div>
+
+            <div className="pim-field pim-field-sm">
+              <label className="label">4. Unit</label>
               <input
                 className="input"
-                value={item}
-                onChange={(e) => onItemChange(e.target.value)}
-                placeholder="Jersey Milk"
-                list="purchase-items"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="kg"
+                list="purchase-units"
                 required
               />
-              <datalist id="purchase-items">
-                {knownItems.map((n) => <option key={n} value={n} />)}
+              <datalist id="purchase-units">
+                {UNITS.map((u) => <option key={u} value={u} />)}
               </datalist>
             </div>
-            <div style={{ width: 100 }}>
-              <label className="label">Quantity</label>
-              <input className="input" type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="2" required />
+
+            <div className="pim-field pim-field-sm">
+              <label className="label">5. Amount (₹)</label>
+              <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required />
+              {rate != null && <p className="muted" style={{ marginTop: 4 }}>{inr(rate)} / {unit || "unit"}</p>}
             </div>
-            <div style={{ width: 110 }}>
-              <label className="label">Unit</label>
-              <select className="input" value={unit} onChange={(e) => setUnit(e.target.value)}>
-                {UNITS.map((u) => <option key={u}>{u}</option>)}
-              </select>
-            </div>
-            <div style={{ flex: 2, minWidth: 260 }}>
-              <div className="row" style={{ justifyContent: "space-between", marginBottom: 5 }}>
-                <label className="label" style={{ marginBottom: 0 }}>Category</label>
-                <CategoryManager
-                  settingsField="purchaseCategories"
-                  baseCategories={CATEGORIES}
-                  settings={settings}
-                  label="purchase categories"
-                  collectionPath="expenses"
-                  recordFilter={(d) => Boolean(d.qty)}
-                  currentValue={category}
-                  onSelect={setCategory}
-                />
-              </div>
-              <select
-                className="input"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {allCats.map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="row">
-            <div style={{ width: 160 }}>
-              <label className="label">Amount (₹)</label>
-              <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="120" required />
-              {rate != null && <p className="muted" style={{ marginTop: 4 }}>{inr(rate)} / {unit}</p>}
-            </div>
-            <div style={{ width: 170 }}>
-              <label className="label">Expiry (optional)</label>
+
+            <div className="pim-field pim-field-sm">
+              <label className="label">6. Expiry (optional)</label>
               <input className="input" type="date" value={expiry} min={todayStr()} onChange={(e) => setExpiry(e.target.value)} />
             </div>
-            <div style={{ width: 170 }}>
+
+            <div className="pim-field pim-field-sm">
               <label className="label">Date{!isOwner && " (today only)"}</label>
               <input
                 className="input"
@@ -354,15 +424,31 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
                 required
               />
             </div>
-            <div style={{ alignSelf: "flex-end", marginBottom: rate != null ? 22 : 0 }}>
-              <button className="btn" disabled={busy}>{busy ? "Saving…" : editId ? "✓ Update purchase" : "Add purchase"}</button>
-            </div>
           </div>
+
+          <button className="btn pim-save-btn" disabled={busy || !category || !item || !qty || !amount}>
+            {busy ? "Saving…" : editId ? "✓ Update purchase" : "7. Save Purchase"}
+          </button>
         </form>
         <p className="muted" style={{ marginTop: 8 }}>
           Every purchase is added to 📦 Inventory automatically and counted in expenses for profit calculation.
         </p>
       </div>
+
+      {showManage && (
+        <PurchaseItemManager
+          settings={settings}
+          inventory={inventory}
+          shopId={shopId}
+          defaultShopId={defaultShopId}
+          initialCategory={category}
+          onClose={(cat) => {
+            setShowManage(false);
+            if (cat && cat !== category) { setCategory(cat); setItem(""); setUnit(""); }
+          }}
+          onCategorySync={onCategorySync}
+        />
+      )}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <p className="section-title" style={{ marginTop: 0 }}>Purchase report</p>
