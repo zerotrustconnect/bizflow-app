@@ -147,6 +147,7 @@ export default function SummaryPanel({
   const [purchCat, setPurchCat] = useState("all");
   const [shopFilter, setShopFilter] = useState("all");
   const [chartDays, setChartDays] = useState(7);
+  const [includeExpensesInProfit, setIncludeExpensesInProfit] = useState(true);
 
   useEffect(() => {
     const u1 = onSnapshot(collection(db, "sales"), (snap) =>
@@ -334,7 +335,10 @@ export default function SummaryPanel({
     return buildReport(start, end);
   }, [sales, expenses, period, from, to, cat, itemName, expCat, purchCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const profit = report.totalSales - report.totalExpenses;
+  // Net profit = Sales − (Purchases + Expenses) when the toggle is on,
+  // or just Sales − Purchases when it's off (Expenses excluded).
+  const profitOf = (r) => r.totalSales - (includeExpensesInProfit ? r.totalExpenses : r.purchTotal);
+  const profit = profitOf(report);
   const filtersActive = cat !== "all" || itemName !== "all" || expCat !== "all" || purchCat !== "all";
 
   const yesterdayDelta = useMemo(() => {
@@ -343,8 +347,8 @@ export default function SummaryPanel({
     const yStart = new Date(start);
     yStart.setDate(yStart.getDate() - 1);
     const y = buildReport(yStart, start);
-    return profit - (y.totalSales - y.totalExpenses);
-  }, [period, profit, sales, expenses, cat, itemName, expCat, purchCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
+    return profit - profitOf(y);
+  }, [period, profit, includeExpensesInProfit, sales, expenses, cat, itemName, expCat, purchCat, shopFilter, defaultShopId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Sales trend chart: trailing N days, independent of the Period filter ----
   const chartData = useMemo(() => {
@@ -390,18 +394,18 @@ export default function SummaryPanel({
         sub: `Only ${Math.round(Number(i.stock) * 100) / 100} ${i.unit || ""} left`,
       });
     }
-    const deficit = report.totalExpenses - report.totalSales;
+    const deficit = -profit;
     if (deficit > 0) {
       list.push({
         key: "deficit",
         icon: "📉",
         tone: "bad",
-        title: "Expenses higher than sales",
-        sub: `Expenses exceed sales for the selected period by ${inr(deficit)}`,
+        title: includeExpensesInProfit ? "Expenses higher than sales" : "Purchases higher than sales",
+        sub: `${includeExpensesInProfit ? "Purchases + expenses" : "Purchases"} exceed sales for the selected period by ${inr(deficit)}`,
       });
     }
     return list;
-  }, [lowStockItems, report.totalExpenses, report.totalSales]);
+  }, [lowStockItems, profit, includeExpensesInProfit]);
 
   const visibleAlerts = alerts.slice(0, 4);
   const moreAlertsCount = alerts.length - visibleAlerts.length;
@@ -515,6 +519,21 @@ export default function SummaryPanel({
               </button>
             )}
           </div>
+          <label className="switch-row" style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 14 }}>
+            <input
+              type="checkbox"
+              checked={includeExpensesInProfit}
+              onChange={(e) => setIncludeExpensesInProfit(e.target.checked)}
+            />
+            <span>
+              <span style={{ fontSize: 13.5, fontWeight: 600 }}>Include expenses in Net profit</span>
+              <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                {includeExpensesInProfit
+                  ? "Net profit = Sales − (Purchases + Expenses)"
+                  : "Net profit = Sales − Purchases"}
+              </div>
+            </span>
+          </label>
         </div>
       </details>
 
@@ -539,7 +558,9 @@ export default function SummaryPanel({
               vs yesterday {yesterdayDelta >= 0 ? "+" : ""}{inr(yesterdayDelta)}
             </div>
           ) : (
-            <div className="dash-kpi-sub">Sales − Expenses{filtersActive ? " (filtered)" : ""}</div>
+            <div className="dash-kpi-sub">
+              Sales − {includeExpensesInProfit ? "Purchases − Expenses" : "Purchases"}{filtersActive ? " (filtered)" : ""}
+            </div>
           )}
         </div>
 
