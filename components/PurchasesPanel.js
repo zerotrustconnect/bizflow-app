@@ -342,7 +342,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
         <form onSubmit={addPurchase}>
           <div className="pim-flow-grid">
             <div className="pim-field">
-              <label className="label">1. Category</label>
+              <label className="label">Category</label>
               <SearchableSelect
                 value={category}
                 options={categoryOptions}
@@ -354,7 +354,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
             </div>
 
             <div className="pim-field">
-              <label className="label">2. Item</label>
+              <label className="label">Item</label>
               <SearchableSelect
                 value={item}
                 options={itemOptions}
@@ -382,12 +382,12 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
             </div>
 
             <div className="pim-field pim-field-sm">
-              <label className="label">3. Quantity</label>
+              <label className="label">Quantity</label>
               <input className="input" type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="5" required />
             </div>
 
             <div className="pim-field pim-field-sm">
-              <label className="label">4. Unit</label>
+              <label className="label">Unit</label>
               <input
                 className="input"
                 value={unit}
@@ -402,13 +402,13 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
             </div>
 
             <div className="pim-field pim-field-sm">
-              <label className="label">5. Amount (₹)</label>
+              <label className="label">Amount (₹)</label>
               <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required />
               {rate != null && <p className="muted" style={{ marginTop: 4 }}>{inr(rate)} / {unit || "unit"}</p>}
             </div>
 
             <div className="pim-field pim-field-sm">
-              <label className="label">6. Expiry (optional)</label>
+              <label className="label">Expiry (optional)</label>
               <input className="input" type="date" value={expiry} min={todayStr()} onChange={(e) => setExpiry(e.target.value)} />
             </div>
 
@@ -427,7 +427,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
           </div>
 
           <button className="btn pim-save-btn" disabled={busy || !category || !item || !qty || !amount}>
-            {busy ? "Saving…" : editId ? "✓ Update purchase" : "7. Save Purchase"}
+            {busy ? "Saving…" : editId ? "✓ Update purchase" : "Save Purchase"}
           </button>
         </form>
         <p className="muted" style={{ marginTop: 8 }}>
