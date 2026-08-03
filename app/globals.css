@@ -154,59 +154,62 @@ select.input { min-width: 0; padding-right: 10px; }
 .login-card form > div { margin-bottom: 16px; }
 
 /* ---------- Admin ---------- */
-/* Topbar + tab nav move together as one solid, flush block pinned to the
-   very top of the viewport — no gap, so scrolled content can never peek
-   through above or between them. */
+/* One solid dark header — brand row + tab nav both live inside the same
+   navy block, pinned flush to the top of the viewport. Nothing sits above
+   or between them, so scrolled content can never peek through. */
 .admin-header-sticky {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--bg);
 }
 .admin-topbar {
-  background: #0f172a;
+  background: linear-gradient(180deg, #0f172a 0%, #111c33 100%);
   color: #fff;
-  padding: 14px 24px;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.28);
+}
+.admin-topbar-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   row-gap: 10px;
+  padding: 14px 24px;
+  max-width: 1160px;
+  margin: 0 auto;
 }
 .admin-topbar .logo { font-size: 20px; font-weight: 800; }
 .admin-topbar .logo span { color: #34d399; }
-.tabs-bar-wrap {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
-}
-.tabs {
+
+.admin-tabs-row {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  row-gap: 10px;
-  padding: 10px 12px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  row-gap: 8px;
+  padding: 10px 24px 16px;
+  max-width: 1160px;
+  margin: 0 auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .tab {
-  background: var(--bg);
-  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 999px;
-  padding: 9px 20px;
+  padding: 9px 18px;
   font-weight: 600;
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13.5px;
+  color: #cbd5e1;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
-.tab:hover { border-color: #cbd5e1; }
+.tab:hover { background: rgba(255, 255, 255, 0.13); color: #fff; border-color: rgba(255, 255, 255, 0.18); }
 .tab.active {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+  border-color: transparent;
   color: #fff;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
 }
+.tab:active { transform: scale(0.97); }
 
 /* Summary cards */
 .stat-grid {
@@ -825,18 +828,16 @@ select.input { min-width: 0; padding-right: 10px; }
 /* Admin nav: every tab stays fully visible on a phone — wrap onto as many
    rows as needed instead of hiding tabs behind a horizontal scroll. */
 @media (max-width: 760px) {
-  .tabs-bar-wrap { padding: 10px 16px; }
-  .tabs { padding: 8px 8px; }
+  .admin-tabs-row { padding: 10px 16px 14px; }
   .tab { padding: 8px 14px; font-size: 13px; }
 }
 
 @media (max-width: 720px) {
   .container { padding: 16px; }
-  .tabs-bar-wrap { padding: 10px 16px; }
   .card { padding: 15px; }
   .section-title { font-size: 15.5px; margin: 18px 0 10px; }
 
-  .admin-topbar { padding: 12px 16px; }
+  .admin-topbar-top { padding: 12px 16px; }
   .admin-topbar .logo { font-size: 16px; }
 
   /* Public menu board: built for a big screen — shrink it down for a phone. */
