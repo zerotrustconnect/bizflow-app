@@ -1286,6 +1286,34 @@ select.input { min-width: 0; padding-right: 10px; }
 .pim-total-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .pim-total-value { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; color: var(--ink); }
 
+/* ---------- v24: CapEx bill attachments ---------- */
+.capex-attach-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  width: auto;
+}
+.capex-attach-preview {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+}
+.capex-attach-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #f8fafc; border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 10px 6px 12px; font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+.capex-attach-chip.pending { background: #fffbeb; border-color: #fde68a; }
+.capex-attach-remove {
+  background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 800;
+  cursor: pointer; padding: 2px 4px; line-height: 1; border-radius: 999px;
+}
+.capex-attach-remove:hover { background: #fee2e2; color: var(--red); }
+
+.capex-attach-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.capex-attach-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #f0fdfa; border: 1px solid #ccfbf1; color: var(--brand-dark);
+  border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700;
+}
+.capex-attach-link:hover { background: #ccfbf1; }
+
 @media (max-width: 480px) {
   .pim-modal { padding: 20px 18px; }
   .pim-unit-select { width: 100%; }

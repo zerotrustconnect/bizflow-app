@@ -13,6 +13,9 @@ import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
+import {
+  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes,
+} from "@/lib/attachments";
 
 function todayStr() {
   const d = new Date();
@@ -35,13 +38,23 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
   const [all, setAll] = useState([]);
   const [name, setName] = useState("");
   const [category, setCategory] = useState(CAPEX_CATEGORIES[0]);
+  const [qty, setQty] = useState("");
   const [cost, setCost] = useState("");
   const [purchaseDate, setPurchaseDate] = useState(todayStr());
   const [usefulLifeYears, setUsefulLifeYears] = useState("5");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
+
+  // Bill/receipt attachments — files picked but not yet uploaded (new
+  // asset, or added while editing), plus the ones already on the asset
+  // being edited (kept vs. marked for removal on save).
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [fileError, setFileError] = useState("");
+  const [keptAttachments, setKeptAttachments] = useState([]);
+  const [removedAttachments, setRemovedAttachments] = useState([]);
 
   const [catFilter, setCatFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -72,16 +85,44 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
     setEditId(a.id);
     setName(a.name || "");
     setCategory(a.category || CAPEX_CATEGORIES[0]);
+    setQty(a.qty ? String(a.qty) : "");
     setCost(String(a.cost || ""));
     setPurchaseDate(toDateStr(a.purchaseDate) || todayStr());
     setUsefulLifeYears(String(a.usefulLifeYears || 5));
     setNotes(a.notes || "");
+    setKeptAttachments(a.attachments || []);
+    setRemovedAttachments([]);
+    setPendingFiles([]);
+    setFileError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
     setEditId(null);
-    setName(""); setCost(""); setNotes("");
+    setName(""); setQty(""); setCost(""); setNotes("");
+    setKeptAttachments([]); setRemovedAttachments([]); setPendingFiles([]); setFileError("");
+  }
+
+  function onPickFiles(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    const errs = [];
+    const ok = [];
+    for (const f of files) {
+      const err = validateAttachmentFile(f);
+      if (err) errs.push(err); else ok.push(f);
+    }
+    setFileError(errs.join(" "));
+    if (ok.length) setPendingFiles((prev) => [...prev, ...ok]);
+  }
+
+  function removePendingFile(idx) {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function removeKeptAttachment(att) {
+    setKeptAttachments((prev) => prev.filter((a) => a.path !== att.path));
+    setRemovedAttachments((prev) => [...prev, att]);
   }
 
   async function addAsset(e) {
@@ -92,27 +133,55 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
     const payload = {
       name: name.trim(),
       category,
+      qty: qty ? Number(qty) : null,
       cost: Number(cost),
       usefulLifeYears: Number(usefulLifeYears),
       purchaseDate: Timestamp.fromDate(new Date(purchaseDate + "T12:00:00")),
       notes: notes.trim(),
     };
     try {
+      let assetId = editId;
       if (editId) {
-        await updateDoc(doc(db, "capexAssets", editId), { ...payload, edited: true });
-        setEditId(null);
-      } else {
-        await addDoc(collection(db, "capexAssets"), {
+        await updateDoc(doc(db, "capexAssets", editId), {
           ...payload,
+          attachments: keptAttachments,
+          edited: true,
+        });
+      } else {
+        const ref = await addDoc(collection(db, "capexAssets"), {
+          ...payload,
+          attachments: [],
           shopId: shopId || null,
           createdAt: serverTimestamp(),
         });
+        assetId = ref.id;
       }
-      setName(""); setCost(""); setNotes(""); setUsefulLifeYears("5");
+
+      if (pendingFiles.length) {
+        setUploading(true);
+        const uploaded = [];
+        for (const f of pendingFiles) {
+          uploaded.push(await uploadAttachment(f, `capex-bills/${shopId || "_default"}/${assetId}`));
+        }
+        const finalAttachments = [...(editId ? keptAttachments : []), ...uploaded];
+        await updateDoc(doc(db, "capexAssets", assetId), { attachments: finalAttachments });
+        setUploading(false);
+      }
+
+      // Clean up any attachments the user removed during this edit — after
+      // the doc save succeeds, so a failed save never orphans a live link.
+      for (const att of removedAttachments) deleteAttachment(att.path);
+
+      setEditId(null);
+      setName(""); setQty(""); setCost(""); setNotes(""); setUsefulLifeYears("5");
+      setKeptAttachments([]); setRemovedAttachments([]); setPendingFiles([]); setFileError("");
     } catch (err) {
+      setUploading(false);
       setError(
         err?.code === "permission-denied"
           ? "Couldn't save — Firestore rules for the new CapEx feature haven't been deployed yet. Run \"firebase deploy --only firestore:rules\" and try again."
+          : err?.code === "storage/unauthorized"
+          ? "Couldn't upload the attachment — Storage rules haven't been published yet. Publish storage.rules in the Firebase console (Storage → Rules) and try again."
           : "Couldn't save: " + (err?.message || "unknown error")
       );
     }
@@ -234,6 +303,10 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
               {allCats.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
+          <div style={{ minWidth: 100 }}>
+            <label className="label">Quantity (optional)</label>
+            <input className="input" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="1" />
+          </div>
           <div style={{ minWidth: 130 }}>
             <label className="label">Cost (₹)</label>
             <input className="input" type="number" min="0" step="1" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="50000" required />
@@ -257,10 +330,37 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
             <label className="label">Notes / supplier (optional)</label>
             <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Invoice #, supplier name…" />
           </div>
+          <div style={{ minWidth: 200 }}>
+            <label className="label">Attach bill (optional)</label>
+            <label className="btn-small capex-attach-btn">
+              📎 {pendingFiles.length || keptAttachments.length ? "Add more" : "Upload"}
+              <input type="file" hidden multiple accept=".pdf,.doc,.docx,image/*" onChange={onPickFiles} />
+            </label>
+            <p className="muted" style={{ fontSize: 11, marginTop: 4 }}>PDF, Word, or image — max 50 MB each</p>
+          </div>
           <div style={{ alignSelf: "flex-end" }}>
-            <button className="btn" disabled={busy}>{busy ? "Saving…" : editId ? "✓ Update" : "Add asset"}</button>
+            <button className="btn" disabled={busy}>{uploading ? "Uploading…" : busy ? "Saving…" : editId ? "✓ Update" : "Add asset"}</button>
           </div>
         </form>
+
+        {(keptAttachments.length > 0 || pendingFiles.length > 0) && (
+          <div className="capex-attach-preview">
+            {keptAttachments.map((att) => (
+              <span className="capex-attach-chip" key={att.path}>
+                {att.icon || "📎"} {att.name} <span className="muted">({fmtBytes(att.size)})</span>
+                <button type="button" className="capex-attach-remove" onClick={() => removeKeptAttachment(att)} title="Remove">✕</button>
+              </span>
+            ))}
+            {pendingFiles.map((f, i) => (
+              <span className="capex-attach-chip pending" key={i}>
+                📎 {f.name} <span className="muted">({fmtBytes(f.size)}) · not saved yet</span>
+                <button type="button" className="capex-attach-remove" onClick={() => removePendingFile(i)} title="Remove">✕</button>
+              </span>
+            ))}
+          </div>
+        )}
+        {fileError && <p className="error" style={{ marginTop: 8 }}>⚠️ {fileError}</p>}
+
         {previewDep && (
           <p className="muted" style={{ marginTop: 12 }}>
             📉 Depreciation preview: <b style={{ color: "var(--ink)" }}>{inr(Math.round(previewDep.monthlyDep))}</b> / month
@@ -306,7 +406,27 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
                 <tr key={a.id}>
                   <td style={{ fontWeight: 600 }} data-label="" className="tc-title">
                     {a.name}
-                    {a.notes && <div className="muted" style={{ fontSize: 12 }}>{a.notes}</div>}
+                    {(a.qty || a.notes) && (
+                      <div className="muted" style={{ fontSize: 12 }}>
+                        {a.qty ? `Qty: ${a.qty}` : ""}{a.qty && a.notes ? " · " : ""}{a.notes || ""}
+                      </div>
+                    )}
+                    {a.attachments && a.attachments.length > 0 && (
+                      <div className="capex-attach-row">
+                        {a.attachments.map((att, i) => (
+                          <a
+                            key={i}
+                            href={att.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="capex-attach-link"
+                            title={att.name}
+                          >
+                            {att.icon || "📎"} {att.name.length > 20 ? att.name.slice(0, 18) + "…" : att.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td className="muted" data-label="Category">{a.category}</td>
                   <td className="muted" data-label="Purchase date">{tsToDate(a.purchaseDate)?.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) || "—"}</td>
