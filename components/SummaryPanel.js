@@ -539,7 +539,7 @@ export default function SummaryPanel({
         </div>
       </details>
 
-      <div className="dash-kpis">
+      <div className="dash-kpis dash-kpis-primary">
         <div className="card dash-kpi" style={{ "--accent": "#0f766e", "--accent-bg": "#f0fdfa" }}>
           <div className="dash-kpi-top">
             <div className="dash-kpi-label">Total sales</div>
@@ -565,31 +565,44 @@ export default function SummaryPanel({
             </div>
           )}
         </div>
-
-        <div className="card dash-kpi" style={{ "--accent": "#16a34a", "--accent-bg": "#ecfdf5" }}>
-          <div className="dash-kpi-top">
-            <div className="dash-kpi-label">Cash</div>
-            <div className="dash-kpi-icon">💵</div>
-          </div>
-          <div className="dash-kpi-value">{inr(report.cash)}</div>
-        </div>
-
-        <div className="card dash-kpi" style={{ "--accent": "#2563eb", "--accent-bg": "#eff6ff" }}>
-          <div className="dash-kpi-top">
-            <div className="dash-kpi-label">UPI</div>
-            <div className="dash-kpi-icon">📱</div>
-          </div>
-          <div className="dash-kpi-value">{inr(report.upi)}</div>
-        </div>
-
-        <div className="card dash-kpi" style={{ "--accent": "#7c3aed", "--accent-bg": "#f5f3ff" }}>
-          <div className="dash-kpi-top">
-            <div className="dash-kpi-label">Card</div>
-            <div className="dash-kpi-icon">💳</div>
-          </div>
-          <div className="dash-kpi-value">{inr(report.card)}</div>
-        </div>
       </div>
+
+      <details className="dash-more-filters">
+        <summary>View payment details ▾</summary>
+        <div className="dash-kpis dash-kpis-sm" style={{ marginTop: 10 }}>
+          <div className="card dash-kpi-sm" style={{ "--accent": "#16a34a", "--accent-bg": "#ecfdf5" }}>
+            <div className="dash-kpi-top">
+              <div className="dash-kpi-label">Cash</div>
+              <div className="dash-kpi-icon">💵</div>
+            </div>
+            <div className="dash-kpi-value">{inr(report.cash)}</div>
+          </div>
+
+          <div className="card dash-kpi-sm" style={{ "--accent": "#2563eb", "--accent-bg": "#eff6ff" }}>
+            <div className="dash-kpi-top">
+              <div className="dash-kpi-label">UPI</div>
+              <div className="dash-kpi-icon">📱</div>
+            </div>
+            <div className="dash-kpi-value">{inr(report.upi)}</div>
+          </div>
+
+          <div className="card dash-kpi-sm" style={{ "--accent": "#7c3aed", "--accent-bg": "#f5f3ff" }}>
+            <div className="dash-kpi-top">
+              <div className="dash-kpi-label">Card</div>
+              <div className="dash-kpi-icon">💳</div>
+            </div>
+            <div className="dash-kpi-value">{inr(report.card)}</div>
+          </div>
+
+          <div className="card dash-kpi-sm" style={{ "--accent": "#dc2626", "--accent-bg": "#fef2f2" }}>
+            <div className="dash-kpi-top">
+              <div className="dash-kpi-label">Total expenses</div>
+              <div className="dash-kpi-icon">🧾</div>
+            </div>
+            <div className="dash-kpi-value">{inr(report.totalExpenses)}</div>
+          </div>
+        </div>
+      </details>
 
       <div className="dash-main-grid">
         <div className="card dash-chart-card">
