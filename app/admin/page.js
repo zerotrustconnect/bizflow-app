@@ -157,7 +157,15 @@ export default function AdminPage() {
           ))}
         </div>
 
-        {activeTab === "summary" && role === "owner" && <SummaryPanel {...panelProps} />}
+        {activeTab === "summary" && role === "owner" && (
+          <SummaryPanel
+            {...panelProps}
+            onNewSale={() => setTab("pos")}
+            onViewMenu={() => setTab("menu")}
+            onViewHistory={() => setTab("history")}
+            onViewInventory={() => setTab("inventory")}
+          />
+        )}
         {activeTab === "analytics" && role === "owner" && <AnalyticsPanel {...panelProps} />}
         {activeTab === "pos" && (
           <PosPanel {...panelProps} initialEdit={editSale} onEditConsumed={() => setEditSale(null)} />
