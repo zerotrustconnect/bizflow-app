@@ -116,6 +116,7 @@ export default function AdminPage() {
   const activeTab = TABS.some((t) => t.id === tab) ? tab : "pos";
 
   const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {}, isSuper };
+  const currentShop = shops.find((s) => s.id === shopId);
 
   return (
     <div>
@@ -124,7 +125,11 @@ export default function AdminPage() {
           <div className="admin-topbar-top">
             <div className="row admin-brand-group">
               <div className="logo">
-                <span className="logo-mark">🧃</span>
+                {currentShop?.logo ? (
+                  <img className="logo-mark logo-mark-img" src={currentShop.logo} alt="Logo" />
+                ) : (
+                  <span className="logo-mark">🧃</span>
+                )}
                 Juice &amp; <span>Chaat</span> Junction
               </div>
               <span className="topbar-divider" />

@@ -188,6 +188,7 @@ select.input { min-width: 0; padding-right: 10px; }
   width: 30px; height: 30px; border-radius: 9px; font-size: 15px;
   background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.25);
 }
+.logo-mark-img { object-fit: cover; background: #fff; padding: 0; }
 .topbar-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.14); }
 .topbar-link {
   display: inline-flex; align-items: center; gap: 6px;
