@@ -307,7 +307,7 @@ export default function SummaryPanel({
     const byCat = (list) => {
       const m = {};
       for (const x of list) m[x.category || "Other"] = (m[x.category || "Other"] || 0) + (x.amount || 0);
-      return Object.entries(m).sort((a, b) => b[1] - a[1]);
+      return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5);
     };
 
     return {
@@ -315,7 +315,7 @@ export default function SummaryPanel({
       purchTotal, otherTotal,
       totalExpenses: purchTotal + otherTotal,
       topItems: Object.entries(itemMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 10),
-      catSales: Object.entries(catSales).sort((a, b) => b[1] - a[1]),
+      catSales: Object.entries(catSales).sort((a, b) => b[1] - a[1]).slice(0, 5),
       purchByCat: byCat(purchases),
       expByCat: byCat(others),
     };
