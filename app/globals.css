@@ -154,6 +154,15 @@ select.input { min-width: 0; padding-right: 10px; }
 .login-card form > div { margin-bottom: 16px; }
 
 /* ---------- Admin ---------- */
+/* Topbar + tab nav move together as one solid, flush block pinned to the
+   very top of the viewport — no gap, so scrolled content can never peek
+   through above or between them. */
+.admin-header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+}
 .admin-topbar {
   background: #0f172a;
   color: #fff;
@@ -166,20 +175,22 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .admin-topbar .logo { font-size: 20px; font-weight: 800; }
 .admin-topbar .logo span { color: #34d399; }
+.tabs-bar-wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
 .tabs {
-  position: sticky;
-  top: 12px;
-  z-index: 20;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   row-gap: 10px;
-  margin: 20px 0;
   padding: 10px 12px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 .tab {
   background: var(--bg);
@@ -814,12 +825,14 @@ select.input { min-width: 0; padding-right: 10px; }
 /* Admin nav: every tab stays fully visible on a phone — wrap onto as many
    rows as needed instead of hiding tabs behind a horizontal scroll. */
 @media (max-width: 760px) {
-  .tabs { margin: 14px 0; top: 8px; padding: 8px 8px; }
+  .tabs-bar-wrap { padding: 10px 16px; }
+  .tabs { padding: 8px 8px; }
   .tab { padding: 8px 14px; font-size: 13px; }
 }
 
 @media (max-width: 720px) {
   .container { padding: 16px; }
+  .tabs-bar-wrap { padding: 10px 16px; }
   .card { padding: 15px; }
   .section-title { font-size: 15.5px; margin: 18px 0 10px; }
 

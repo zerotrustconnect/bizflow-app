@@ -118,45 +118,49 @@ export default function AdminPage() {
 
   return (
     <div>
-      <div className="admin-topbar">
-        <div className="row">
-          <div className="logo">Juice &amp; <span>Chaat</span> Junction</div>
-          <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
-            {isSuper ? "Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
-          </span>
-          {shops.length > 0 && (
-            <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
-              {shops.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-          )}
+      <div className="admin-header-sticky">
+        <div className="admin-topbar">
+          <div className="row">
+            <div className="logo">Juice &amp; <span>Chaat</span> Junction</div>
+            <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
+              {isSuper ? "Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
+            </span>
+            {shops.length > 0 && (
+              <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
+                {shops.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="row">
+            <Link
+              href={shopId ? "/?shop=" + shopId : "/"}
+              target="_blank"
+              style={{ color: "#94a3b8", fontSize: 14 }}
+            >
+              View menu screen ↗
+            </Link>
+            <button className="btn-small" onClick={() => signOut(auth)}>Sign out</button>
+          </div>
         </div>
-        <div className="row">
-          <Link
-            href={shopId ? "/?shop=" + shopId : "/"}
-            target="_blank"
-            style={{ color: "#94a3b8", fontSize: 14 }}
-          >
-            View menu screen ↗
-          </Link>
-          <button className="btn-small" onClick={() => signOut(auth)}>Sign out</button>
+
+        <div className="tabs-bar-wrap">
+          <div className="tabs">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={"tab" + (activeTab === t.id ? " active" : "")}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="container">
-        <div className="tabs">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={"tab" + (activeTab === t.id ? " active" : "")}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
         {activeTab === "summary" && role === "owner" && (
           <SummaryPanel
             {...panelProps}
