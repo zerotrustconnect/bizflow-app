@@ -146,16 +146,18 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="admin-tabs-row">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                className={"tab" + (activeTab === t.id ? " active" : "")}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="admin-tabs-band">
+            <div className="admin-tabs-row">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  className={"tab" + (activeTab === t.id ? " active" : "")}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
