@@ -508,7 +508,7 @@ export default function SummaryPanel({
                 {expCatOptions.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-            <div className="f">
+            <div className="f f-wide">
               <label className="switch-row" style={{ padding: 0 }}>
                 <input
                   type="checkbox"
@@ -516,8 +516,8 @@ export default function SummaryPanel({
                   onChange={(e) => setIncludeExpensesInProfit(e.target.checked)}
                 />
                 <span>
-                  <span style={{ fontSize: 13.5, fontWeight: 600 }}>Include expenses in Net profit</span>
-                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap" }}>Include expenses in Net profit</span>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2, whiteSpace: "nowrap" }}>
                     {includeExpensesInProfit
                       ? "Net profit = Sales − (Purchases + Expenses)"
                       : "Net profit = Sales − Purchases"}

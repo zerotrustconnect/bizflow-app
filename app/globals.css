@@ -324,6 +324,12 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .filter-bar .f { min-width: 0; }
 .filter-bar .f .input { width: 100%; }
+.filter-bar .f-wide { grid-column: span 2; min-width: 0; }
+@media (max-width: 460px) {
+  .filter-bar .f-wide { grid-column: span 1; min-width: 0; }
+  .filter-bar .f-wide .switch-row span span,
+  .filter-bar .f-wide .switch-row span div { white-space: normal !important; }
+}
 
 /* ---------- v3 additions ---------- */
 .shop-select {
