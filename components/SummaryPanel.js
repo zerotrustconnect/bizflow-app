@@ -442,7 +442,7 @@ export default function SummaryPanel({
 
   return (
     <div className="dash">
-      <div className="dash-header">
+      <div className="card dash-header">
         <div>
           <h1 className="dash-greeting">{greetingWord()} 👋</h1>
           <p className="dash-sub">Here&rsquo;s what&rsquo;s happening at your shop today.</p>
