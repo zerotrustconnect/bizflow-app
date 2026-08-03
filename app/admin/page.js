@@ -19,7 +19,7 @@ import PurchasesPanel from "@/components/PurchasesPanel";
 export default function AdminPage() {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
-  const [tab, setTab] = useState("pos");
+  const [tab, setTab] = useState("summary");
   const [editSale, setEditSale] = useState(null);
   const [settings, setSettings] = useState(null);
   const [shops, setShops] = useState([]);

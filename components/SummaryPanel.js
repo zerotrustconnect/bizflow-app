@@ -314,7 +314,7 @@ export default function SummaryPanel({
       totalSales, cash, upi, card, orders,
       purchTotal, otherTotal,
       totalExpenses: purchTotal + otherTotal,
-      topItems: Object.entries(itemMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 12),
+      topItems: Object.entries(itemMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 10),
       catSales: Object.entries(catSales).sort((a, b) => b[1] - a[1]),
       purchByCat: byCat(purchases),
       expByCat: byCat(others),
@@ -435,7 +435,7 @@ export default function SummaryPanel({
     return [...saleEvents, ...expenseEvents]
       .filter((e) => e.time)
       .sort((a, b) => b.time - a.time)
-      .slice(0, 8);
+      .slice(0, 10);
   }, [sales, expenses, effShop, defaultShopId]);
 
   return (
@@ -508,6 +508,23 @@ export default function SummaryPanel({
                 {expCatOptions.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
+            <div className="f">
+              <label className="switch-row" style={{ padding: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={includeExpensesInProfit}
+                  onChange={(e) => setIncludeExpensesInProfit(e.target.checked)}
+                />
+                <span>
+                  <span style={{ fontSize: 13.5, fontWeight: 600 }}>Include expenses in Net profit</span>
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
+                    {includeExpensesInProfit
+                      ? "Net profit = Sales − (Purchases + Expenses)"
+                      : "Net profit = Sales − Purchases"}
+                  </div>
+                </span>
+              </label>
+            </div>
             {filtersActive && (
               <button
                 type="button"
@@ -519,21 +536,6 @@ export default function SummaryPanel({
               </button>
             )}
           </div>
-          <label className="switch-row" style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 14 }}>
-            <input
-              type="checkbox"
-              checked={includeExpensesInProfit}
-              onChange={(e) => setIncludeExpensesInProfit(e.target.checked)}
-            />
-            <span>
-              <span style={{ fontSize: 13.5, fontWeight: 600 }}>Include expenses in Net profit</span>
-              <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                {includeExpensesInProfit
-                  ? "Net profit = Sales − (Purchases + Expenses)"
-                  : "Net profit = Sales − Purchases"}
-              </div>
-            </span>
-          </label>
         </div>
       </details>
 
