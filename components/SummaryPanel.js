@@ -147,7 +147,7 @@ export default function SummaryPanel({
   const [purchCat, setPurchCat] = useState("all");
   const [shopFilter, setShopFilter] = useState("all");
   const [chartDays, setChartDays] = useState(7);
-  const [includeExpensesInProfit, setIncludeExpensesInProfit] = useState(true);
+  const [includeExpensesInProfit, setIncludeExpensesInProfit] = useState(false);
 
   useEffect(() => {
     const u1 = onSnapshot(collection(db, "sales"), (snap) =>
