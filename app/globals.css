@@ -1265,6 +1265,7 @@ select.input { min-width: 0; padding-right: 10px; }
   text-transform: uppercase; letter-spacing: 0.4px; color: var(--brand);
   background: #f0fdfa; border-radius: 999px; padding: 2px 8px;
 }
+.pim-total-box { max-width: 260px; }
 
 @media (max-width: 480px) {
   .pim-modal { padding: 20px 18px; }

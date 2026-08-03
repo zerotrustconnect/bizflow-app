@@ -491,9 +491,12 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
             </button>
           </div>
         </div>
-        <p className="muted" style={{ marginTop: 10, marginBottom: 0 }}>
-          <b style={{ color: "var(--ink)" }}>{inr(totalAmount)}</b> total · {purchases.length} purchase{purchases.length === 1 ? "" : "s"}
-        </p>
+        <div className="card stat stat2 pim-total-box" style={{ "--accent": "#dc2626", "--accent-bg": "#fef2f2", marginTop: 14 }}>
+          <span className="stat-icon">🛒</span>
+          <div className="k">Total Purchases</div>
+          <div className="v">{inr(totalAmount)}</div>
+          <div className="muted">{purchases.length} purchase{purchases.length === 1 ? "" : "s"} · {PERIODS.find(([id]) => id === period)?.[1]}</div>
+        </div>
       </div>
 
       <div className="card" style={{ overflowX: "auto" }}>
