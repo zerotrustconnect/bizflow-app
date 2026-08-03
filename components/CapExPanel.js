@@ -176,12 +176,18 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
       setName(""); setQty(""); setCost(""); setNotes(""); setUsefulLifeYears("5");
       setKeptAttachments([]); setRemovedAttachments([]); setPendingFiles([]); setFileError("");
     } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error("CapEx save failed:", err);
       setUploading(false);
+      const code = err?.code || "";
       setError(
-        err?.code === "permission-denied"
+        code === "permission-denied"
           ? "Couldn't save — Firestore rules for the new CapEx feature haven't been deployed yet. Run \"firebase deploy --only firestore:rules\" and try again."
-          : err?.code === "storage/unauthorized"
+          : code === "storage/unauthorized" || code === "storage/unauthenticated"
           ? "Couldn't upload the attachment — Storage rules haven't been published yet. Publish storage.rules in the Firebase console (Storage → Rules) and try again."
+          : code.startsWith("storage/") || String(err?.message || "").includes("Storage")
+          ? "Couldn't upload the attachment: " + (err?.message || code || "unknown Storage error") +
+            " — check that Firebase Storage is enabled for this project (Firebase console → Storage → Get started) and that storage.rules has been published."
           : "Couldn't save: " + (err?.message || "unknown error")
       );
     }
