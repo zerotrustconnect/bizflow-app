@@ -9,6 +9,7 @@ import { fileToResizedDataUrl } from "@/lib/image";
 import BackupPanel from "@/components/BackupPanel";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { promptDialog } from "@/lib/promptDialog";
+import pkg from "@/package.json";
 
 export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
@@ -372,6 +373,25 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
       </div>
 
       {isSuper && (
+      <div className="card" style={{ marginBottom: 16 }}>
+        <p className="section-title" style={{ marginTop: 0 }}>Plan</p>
+        <label className="label">Feature tier for this app</label>
+        <select
+          className="input"
+          style={{ maxWidth: 220 }}
+          value={settings.planTier === "basic" ? "basic" : "full"}
+          onChange={(e) => saveSetting({ planTier: e.target.value })}
+        >
+          <option value="full">Full — includes CapEx/OpEx</option>
+          <option value="basic">Basic — Expenses only</option>
+        </select>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Basic hides the CapEx/OpEx split under Expenses; everything else stays the same. Switching is instant, no redeploy.
+        </p>
+      </div>
+      )}
+
+      {isSuper && (
       <div className="card">
         <p className="section-title" style={{ marginTop: 0 }}>Owner accounts</p>
         <label className="label">Owner email addresses (comma separated). Every other login is a Shopkeeper.</label>
@@ -401,6 +421,8 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
         </p>
       </div>
       )}
+
+      <p className="muted" style={{ textAlign: "center", marginTop: 24 }}>BizFlowApp v{pkg.version}</p>
     </div>
   );
 }

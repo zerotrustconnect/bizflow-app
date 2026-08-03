@@ -14,6 +14,13 @@ const SUB_TABS = [
 export default function ExpensesPanel(props) {
   const [subTab, setSubTab] = useState("opex");
 
+  // Basic plan: plain Expenses, no CapEx/OpEx split — same component that
+  // powered the single "Expenses" tab before CapEx/OpEx existed.
+  const isBasicPlan = (props.settings?.planTier || "full") === "basic";
+  if (isBasicPlan) {
+    return <OpExPanel {...props} />;
+  }
+
   return (
     <div>
       <div className="subtabs">
