@@ -381,22 +381,13 @@ export default function SummaryPanel({
 
   const alerts = useMemo(() => {
     const list = [];
-    if (lowStockItems.length === 1) {
-      const i = lowStockItems[0];
+    for (const i of lowStockItems) {
       list.push({
-        key: "low-1",
+        key: "low-" + i.id,
         icon: "📦",
         tone: "warn",
-        title: "Low stock",
-        sub: `${i.name} is running low — only ${Math.round(Number(i.stock) * 100) / 100} ${i.unit || ""} left`,
-      });
-    } else if (lowStockItems.length > 1) {
-      list.push({
-        key: "low-n",
-        icon: "📦",
-        tone: "warn",
-        title: "Low stock",
-        sub: `${lowStockItems.length} items running low: ${lowStockItems.map((i) => i.name).join(", ")}`,
+        title: `${i.name} is running low`,
+        sub: `Only ${Math.round(Number(i.stock) * 100) / 100} ${i.unit || ""} left`,
       });
     }
     const deficit = report.totalExpenses - report.totalSales;
@@ -411,6 +402,9 @@ export default function SummaryPanel({
     }
     return list;
   }, [lowStockItems, report.totalExpenses, report.totalSales]);
+
+  const visibleAlerts = alerts.slice(0, 4);
+  const moreAlertsCount = alerts.length - visibleAlerts.length;
 
   // ---- Recent activity: most recent sales + expenses, merged ----
   const activity = useMemo(() => {
@@ -591,10 +585,10 @@ export default function SummaryPanel({
           <div className="dash-card-head">
             <h3>Action needed</h3>
           </div>
-          {alerts.length === 0 ? (
+          {visibleAlerts.length === 0 ? (
             <div className="dash-alert-empty">✅ All caught up — no alerts right now.</div>
           ) : (
-            alerts.map((a) => (
+            visibleAlerts.map((a) => (
               <div className="dash-alert-row" key={a.key}>
                 <div className={"dash-alert-icon " + a.tone}>{a.icon}</div>
                 <div>
@@ -605,7 +599,9 @@ export default function SummaryPanel({
             ))
           )}
           {onViewInventory && (
-            <button type="button" className="dash-link" onClick={onViewInventory}>View all alerts →</button>
+            <button type="button" className="dash-link" onClick={onViewInventory}>
+              {moreAlertsCount > 0 ? `View all alerts (+${moreAlertsCount} more) →` : "View all alerts →"}
+            </button>
           )}
         </div>
       </div>
