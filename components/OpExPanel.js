@@ -13,6 +13,9 @@ import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
+import {
+  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes,
+} from "@/lib/attachments";
 
 const CATEGORIES = EXPENSE_CATEGORIES;
 
@@ -58,8 +61,17 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
   const [date, setDate] = useState(todayStr());
   const [recurring, setRecurring] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
+
+  // Bill/receipt attachments — files picked but not yet uploaded (new
+  // expense, or added while editing), plus the ones already on the
+  // expense being edited (kept vs. marked for removal on save).
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [fileError, setFileError] = useState("");
+  const [keptAttachments, setKeptAttachments] = useState([]);
+  const [removedAttachments, setRemovedAttachments] = useState([]);
 
   // Report filters
   const [period, setPeriod] = useState("month");
@@ -174,12 +186,39 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
     setAmount(String(x.amount || ""));
     setDate(toDateStr(x.date) || todayStr());
     setRecurring(x.recurring === true);
+    setKeptAttachments(x.attachments || []);
+    setRemovedAttachments([]);
+    setPendingFiles([]);
+    setFileError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
     setEditId(null);
     setDesc(""); setAmount(""); setRecurring(false);
+    setKeptAttachments([]); setRemovedAttachments([]); setPendingFiles([]); setFileError("");
+  }
+
+  function onPickFiles(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    const errs = [];
+    const ok = [];
+    for (const f of files) {
+      const err = validateAttachmentFile(f);
+      if (err) errs.push(err); else ok.push(f);
+    }
+    setFileError(errs.join(" "));
+    if (ok.length) setPendingFiles((prev) => [...prev, ...ok]);
+  }
+
+  function removePendingFile(idx) {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function removeKeptAttachment(att) {
+    setKeptAttachments((prev) => prev.filter((a) => a.path !== att.path));
+    setRemovedAttachments((prev) => [...prev, att]);
   }
 
   async function addExpense(e) {
@@ -197,20 +236,55 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
       date: Timestamp.fromDate(new Date(effectiveDate + "T12:00:00")),
     };
     try {
+      let expenseId = editId;
       if (editId) {
-        await updateDoc(doc(db, "expenses", editId), { ...payload, edited: true });
-        setEditId(null);
-      } else {
-        await addDoc(collection(db, "expenses"), {
+        await updateDoc(doc(db, "expenses", editId), {
           ...payload,
+          attachments: keptAttachments,
+          edited: true,
+        });
+      } else {
+        const ref = await addDoc(collection(db, "expenses"), {
+          ...payload,
+          attachments: [],
           shopId: shopId || null,
           backdated: isOwner && effectiveDate !== todayStr(),
           createdAt: serverTimestamp(),
         });
+        expenseId = ref.id;
       }
+
+      if (pendingFiles.length) {
+        setUploading(true);
+        const uploaded = [];
+        for (const f of pendingFiles) {
+          uploaded.push(await uploadAttachment(f, `opex-bills/${shopId || "_default"}/${expenseId}`));
+        }
+        const finalAttachments = [...(editId ? keptAttachments : []), ...uploaded];
+        await updateDoc(doc(db, "expenses", expenseId), { attachments: finalAttachments });
+        setUploading(false);
+      }
+
+      // Clean up any attachments the user removed during this edit — after
+      // the doc save succeeds, so a failed save never orphans a live link.
+      for (const att of removedAttachments) deleteAttachment(att.path);
+
+      setEditId(null);
       setDesc(""); setAmount(""); setRecurring(false);
+      setKeptAttachments([]); setRemovedAttachments([]); setPendingFiles([]); setFileError("");
     } catch (err) {
-      setError("Couldn't save: " + (err?.message || "unknown error"));
+      // eslint-disable-next-line no-console
+      console.error("OpEx save failed:", err);
+      setUploading(false);
+      const code = err?.code || "";
+      setError(
+        code === "storage/unauthorized" || code === "storage/unauthenticated"
+          ? "Couldn't upload the attachment — Storage rules haven't been published yet. Publish storage.rules in the Firebase console (Storage → Rules) and try again."
+          : code.startsWith("storage/") || String(err?.message || "").includes("Storage")
+          ? "Couldn't upload the attachment: " + (err?.message || code || "unknown Storage error") +
+            " — check that Firebase Storage is enabled for this project (Firebase console → Storage → Get started) and that storage.rules has been published."
+          : "Couldn't save: " + (err?.message || "unknown error")
+      );
     }
     setBusy(false);
   }
@@ -296,10 +370,34 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
               <span style={{ fontSize: 13.5, fontWeight: 600 }}>🔁 Recurring / monthly</span>
             </label>
           </div>
+          <div style={{ minWidth: 200 }}>
+            <label className="label">Attach bill (optional)</label>
+            <label className="btn-small capex-attach-btn">
+              📎 {pendingFiles.length || keptAttachments.length ? "Add more" : "Upload"}
+              <input type="file" hidden multiple accept=".pdf,.doc,.docx,image/*" onChange={onPickFiles} />
+            </label>
+          </div>
           <div style={{ alignSelf: "flex-end" }}>
-            <button className="btn" disabled={busy}>{busy ? "Saving…" : editId ? "✓ Update" : "Add Expense"}</button>
+            <button className="btn" disabled={busy}>{uploading ? "Uploading…" : busy ? "Saving…" : editId ? "✓ Update" : "Add Expense"}</button>
           </div>
         </form>
+        {fileError && <p className="error">⚠️ {fileError}</p>}
+        {(keptAttachments.length > 0 || pendingFiles.length > 0) && (
+          <div className="capex-attach-preview">
+            {keptAttachments.map((att) => (
+              <span className="capex-attach-chip" key={att.path}>
+                {att.icon || "📎"} {att.name} <span className="muted">({fmtBytes(att.size)})</span>
+                <button type="button" className="capex-attach-remove" onClick={() => removeKeptAttachment(att)} title="Remove">✕</button>
+              </span>
+            ))}
+            {pendingFiles.map((f, i) => (
+              <span className="capex-attach-chip pending" key={i}>
+                📎 {f.name} <span className="muted">({fmtBytes(f.size)}) · not saved yet</span>
+                <button type="button" className="capex-attach-remove" onClick={() => removePendingFile(i)} title="Remove">✕</button>
+              </span>
+            ))}
+          </div>
+        )}
         {error && <p className="error">⚠️ {error}</p>}
       </div>
 
@@ -390,6 +488,22 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
                   <td style={{ fontWeight: 600 }} data-label="" className="tc-title">
                     {x.description}
                     {x.recurring && <span className="badge" style={{ marginLeft: 8, background: "#eff6ff", color: "#1d4ed8" }}>🔁 Recurring</span>}
+                    {x.attachments && x.attachments.length > 0 && (
+                      <div className="capex-attach-row">
+                        {x.attachments.map((att, i) => (
+                          <a
+                            key={i}
+                            href={att.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="capex-attach-link"
+                            title={att.name}
+                          >
+                            {att.icon || "📎"} {att.name.length > 20 ? att.name.slice(0, 18) + "…" : att.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td style={{ fontWeight: 700, color: "var(--red)" }} data-label="Amount">{inr(x.amount)}</td>
                   <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">

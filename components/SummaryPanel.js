@@ -149,6 +149,14 @@ export default function SummaryPanel({
   const [shopFilter, setShopFilter] = useState("all");
   const [chartDays, setChartDays] = useState(7);
   const [includeExpensesInProfit, setIncludeExpensesInProfit] = useState(false);
+  const [greeting, setGreeting] = useState(greetingWord());
+
+  // Keep the greeting current if the tab is left open across a morning →
+  // afternoon → evening boundary, not just fresh on mount.
+  useEffect(() => {
+    const t = setInterval(() => setGreeting(greetingWord()), 60000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const u1 = onSnapshot(collection(db, "sales"), (snap) =>
@@ -443,7 +451,7 @@ export default function SummaryPanel({
     <div className="dash">
       <div className="card dash-header">
         <div>
-          <h1 className="dash-greeting">{greetingWord()} 👋</h1>
+          <h1 className="dash-greeting">{greeting} 👋</h1>
           <p className="dash-sub">Here&rsquo;s what&rsquo;s happening at your shop today.</p>
         </div>
         <div className="dash-header-actions">

@@ -8,5 +8,10 @@ service firebase.storage {
       allow read, write: if request.auth != null
         && request.resource.size < 50 * 1024 * 1024;
     }
+    // OpEx bills/receipts — same rules as CapEx above.
+    match /opex-bills/{allPaths=**} {
+      allow read, write: if request.auth != null
+        && request.resource.size < 50 * 1024 * 1024;
+    }
   }
 }

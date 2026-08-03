@@ -92,6 +92,12 @@ export default function AdminPage() {
     setTab("pos");
   }
 
+  // Land at the top of the page every time a tab is opened, instead of
+  // keeping whatever scroll position was left from the previous tab.
+  useEffect(() => {
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  }, [tab]);
+
   if (!user || role === null) {
     return <p style={{ padding: 40, textAlign: "center" }}>Loading…</p>;
   }
