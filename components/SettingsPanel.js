@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   collection, addDoc, updateDoc, deleteDoc, doc, setDoc, serverTimestamp,
 } from "firebase/firestore";
@@ -301,10 +302,15 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
             onChange={(e) => setNuPassword(e.target.value)}
             required
           />
-          <select className="input" style={{ maxWidth: 150 }} value={nuRole} onChange={(e) => setNuRole(e.target.value)}>
-            <option value="shopkeeper">Shopkeeper</option>
-            <option value="owner">Owner</option>
-          </select>
+          <SearchableSelect
+            className="settings-select-sm"
+            value={nuRole}
+            options={[
+              { value: "shopkeeper", label: "Shopkeeper" },
+              { value: "owner", label: "Owner" },
+            ]}
+            onChange={setNuRole}
+          />
           <button className="btn" disabled={nuBusy}>{nuBusy ? "Creating…" : "Create login"}</button>
         </form>
         {usersError && (
@@ -376,15 +382,15 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
       <div className="card" style={{ marginBottom: 16 }}>
         <p className="section-title" style={{ marginTop: 0 }}>Plan</p>
         <label className="label">Feature tier for this app</label>
-        <select
-          className="input"
-          style={{ maxWidth: 220 }}
+        <SearchableSelect
+          className="settings-select-sm"
           value={settings.planTier === "basic" ? "basic" : "full"}
-          onChange={(e) => saveSetting({ planTier: e.target.value })}
-        >
-          <option value="full">Full — includes CapEx/OpEx</option>
-          <option value="basic">Basic — Expenses only</option>
-        </select>
+          options={[
+            { value: "full", label: "Full — includes CapEx/OpEx" },
+            { value: "basic", label: "Basic — Expenses only" },
+          ]}
+          onChange={(v) => saveSetting({ planTier: v })}
+        />
         <p className="muted" style={{ marginTop: 8 }}>
           Basic hides the CapEx/OpEx split under Expenses; everything else stays the same. Switching is instant, no redeploy.
         </p>

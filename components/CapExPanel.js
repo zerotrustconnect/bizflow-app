@@ -13,6 +13,7 @@ import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes,
 } from "@/lib/attachments";
@@ -301,13 +302,11 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
                 onSelect={setCategory}
               />
             </div>
-            <select
-              className="input"
+            <SearchableSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {allCats.map((c) => <option key={c}>{c}</option>)}
-            </select>
+              options={allCats.map((c) => ({ value: c, label: c }))}
+              onChange={setCategory}
+            />
           </div>
           <div style={{ minWidth: 100 }}>
             <label className="label">Quantity (optional)</label>
@@ -380,10 +379,11 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
         <div className="filter-bar">
           <div className="f">
             <label className="label">Category</label>
-            <select className="input" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
-              <option value="all">All categories</option>
-              {allCats.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <SearchableSelect
+              value={catFilter}
+              options={[{ value: "all", label: "All categories" }, ...allCats.map((c) => ({ value: c, label: c }))]}
+              onChange={setCatFilter}
+            />
           </div>
           <div className="f" style={{ maxWidth: 240 }}>
             <label className="label">Search</label>

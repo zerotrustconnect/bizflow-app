@@ -15,6 +15,7 @@ import SettingsPanel from "@/components/SettingsPanel";
 import AnalyticsPanel from "@/components/AnalyticsPanel";
 import InventoryPanel from "@/components/InventoryPanel";
 import PurchasesPanel from "@/components/PurchasesPanel";
+import SearchableSelect from "@/components/SearchableSelect";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -131,11 +132,12 @@ export default function AdminPage() {
                 {isSuper ? "👑 Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
               </span>
               {shops.length > 0 && (
-                <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
-                  {shops.map((s) => (
-                    <option key={s.id} value={s.id}>📍 {s.name}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  className="shop-select"
+                  value={shopId || ""}
+                  options={shops.map((s) => ({ value: s.id, label: `📍 ${s.name}` }))}
+                  onChange={pickShop}
+                />
               )}
             </div>
             <div className="row admin-actions-group">

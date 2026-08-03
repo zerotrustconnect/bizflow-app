@@ -5,6 +5,7 @@ import { collection, onSnapshot, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, rangeOf, tsToDate } from "@/lib/format";
 import { matchShop, CATEGORY_OPTIONS, PURCHASE_CATEGORIES, EXPENSE_CATEGORIES, mergeCats, normalizePayMethod } from "@/lib/constants";
+import SearchableSelect from "@/components/SearchableSelect";
 
 const PERIODS = [
   ["today", "Today"],
@@ -447,14 +448,19 @@ export default function SummaryPanel({
         </div>
         <div className="dash-header-actions">
           {shops.length > 0 && (
-            <select className="input dash-select" value={shopFilter} onChange={(e) => setShopFilter(e.target.value)}>
-              <option value="all">All shops</option>
-              {shops.map((sh) => <option key={sh.id} value={sh.id}>{sh.name}</option>)}
-            </select>
+            <SearchableSelect
+              className="dash-select"
+              value={shopFilter}
+              options={[{ value: "all", label: "All shops" }, ...shops.map((sh) => ({ value: sh.id, label: sh.name }))]}
+              onChange={setShopFilter}
+            />
           )}
-          <select className="input dash-select" value={period} onChange={(e) => setPeriod(e.target.value)}>
-            {PERIODS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          <SearchableSelect
+            className="dash-select"
+            value={period}
+            options={PERIODS.map(([id, label]) => ({ value: id, label }))}
+            onChange={setPeriod}
+          />
           {onNewSale && (
             <button type="button" className="btn dash-new-sale" onClick={onNewSale}>+ New sale</button>
           )}
@@ -482,31 +488,35 @@ export default function SummaryPanel({
           <div className="filter-bar">
             <div className="f">
               <label className="label">Category</label>
-              <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>
-                <option value="all">All categories</option>
-                {catOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <SearchableSelect
+                value={cat}
+                options={[{ value: "all", label: "All categories" }, ...catOptions.map((c) => ({ value: c, label: c }))]}
+                onChange={setCat}
+              />
             </div>
             <div className="f">
               <label className="label">Item</label>
-              <select className="input" value={itemName} onChange={(e) => setItemName(e.target.value)}>
-                <option value="all">All items</option>
-                {itemOptions.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <SearchableSelect
+                value={itemName}
+                options={[{ value: "all", label: "All items" }, ...itemOptions.map((n) => ({ value: n, label: n }))]}
+                onChange={setItemName}
+              />
             </div>
             <div className="f">
               <label className="label">Purchase category</label>
-              <select className="input" value={purchCat} onChange={(e) => setPurchCat(e.target.value)}>
-                <option value="all">All purchases</option>
-                {purchCatOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <SearchableSelect
+                value={purchCat}
+                options={[{ value: "all", label: "All purchases" }, ...purchCatOptions.map((c) => ({ value: c, label: c }))]}
+                onChange={setPurchCat}
+              />
             </div>
             <div className="f">
               <label className="label">Expense category</label>
-              <select className="input" value={expCat} onChange={(e) => setExpCat(e.target.value)}>
-                <option value="all">All expenses</option>
-                {expCatOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <SearchableSelect
+                value={expCat}
+                options={[{ value: "all", label: "All expenses" }, ...expCatOptions.map((c) => ({ value: c, label: c }))]}
+                onChange={setExpCat}
+              />
             </div>
             <div className="f f-wide">
               <label className="switch-row" style={{ padding: 0 }}>
@@ -608,9 +618,12 @@ export default function SummaryPanel({
         <div className="card dash-chart-card">
           <div className="dash-card-head">
             <h3>Sales this week</h3>
-            <select className="input dash-select-sm" value={chartDays} onChange={(e) => setChartDays(Number(e.target.value))}>
-              {CHART_SPANS.map(([d, label]) => <option key={d} value={d}>{label}</option>)}
-            </select>
+            <SearchableSelect
+              className="dash-select-sm"
+              value={chartDays}
+              options={CHART_SPANS.map(([d, label]) => ({ value: d, label }))}
+              onChange={setChartDays}
+            />
           </div>
           <div className="dash-chart-wrap">
             <SalesTrendChart data={chartData} />

@@ -382,7 +382,8 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 
 /* ---------- v3 additions ---------- */
-.shop-select {
+.shop-select { width: auto; flex: 0 0 auto; }
+.shop-select .searchable-select-btn {
   background: #1e293b;
   color: #fff;
   border: 1px solid #334155;
@@ -392,8 +393,9 @@ select.input { min-width: 0; padding-right: 10px; }
   font-size: 13.5px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.shop-select:hover { border-color: #475569; }
-.shop-select:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2); }
+.shop-select .searchable-select-btn:hover { border-color: #475569; }
+.shop-select .searchable-select-btn:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2); }
+.shop-select .searchable-select-chevron { color: #cbd5e1; }
 .role-chip {
   background: #334155;
   color: #cbd5e1;
@@ -1098,6 +1100,12 @@ select.input { min-width: 0; padding-right: 10px; }
   min-width: 132px; max-width: 200px;
 }
 .dash-select-sm { border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; }
+.analytics-select { width: auto; flex: 0 0 auto; min-width: 150px; max-width: 220px; }
+.settings-select-sm { width: auto; flex: 0 0 auto; min-width: 150px; max-width: 240px; }
+.menu-row-select-sm { width: 92px; }
+.menu-row-select-sm .searchable-select-btn { padding: 7px 8px; font-size: 13px; }
+.menu-row-select-md { width: 200px; }
+.menu-row-select-md .searchable-select-btn { padding: 8px 10px; font-size: 13.5px; }
 .dash-new-sale { white-space: nowrap; flex-shrink: 0; }
 
 .dash-more-filters { margin: 0 0 18px; }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import SearchableSelect from "@/components/SearchableSelect";
 import { collection, onSnapshot, query, orderBy, where, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate, rangeOf } from "@/lib/format";
@@ -149,9 +150,11 @@ export default function AllExpensesPanel({ shopId, defaultShopId, shops = [], se
         <div className="filter-bar">
           <div className="f">
             <label className="label">Period</label>
-            <select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}>
-              {PERIODS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
+            <SearchableSelect
+              value={period}
+              options={PERIODS.map(([id, label]) => ({ value: id, label }))}
+              onChange={setPeriod}
+            />
           </div>
           {period === "custom" && (
             <>
@@ -167,18 +170,23 @@ export default function AllExpensesPanel({ shopId, defaultShopId, shops = [], se
           )}
           <div className="f">
             <label className="label">Type</label>
-            <select className="input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-              <option value="all">All types</option>
-              <option value="opex">💳 OpEx only</option>
-              <option value="capex">🏗️ CapEx only</option>
-            </select>
+            <SearchableSelect
+              value={typeFilter}
+              options={[
+                { value: "all", label: "All types" },
+                { value: "opex", label: "💳 OpEx only" },
+                { value: "capex", label: "🏗️ CapEx only" },
+              ]}
+              onChange={setTypeFilter}
+            />
           </div>
           <div className="f">
             <label className="label">Category</label>
-            <select className="input" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
-              <option value="all">All categories</option>
-              {allCats.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <SearchableSelect
+              value={catFilter}
+              options={[{ value: "all", label: "All categories" }, ...allCats.map((c) => ({ value: c, label: c }))]}
+              onChange={setCatFilter}
+            />
           </div>
           <div className="f" style={{ maxWidth: 240 }}>
             <label className="label">Search</label>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   collection, onSnapshot, query, orderBy,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
@@ -173,33 +174,29 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
           </div>
         </td>
         <td data-label="Quantity">
-          <select
-            className="input"
-            style={{ width: 92, padding: "7px 6px" }}
+          <SearchableSelect
+            className="menu-row-select-sm"
             value={i.variant || ""}
-            onChange={(e) => setVariantFor(i, e.target.value)}
-          >
-            <option value="">—</option>
-            {qtyOpts.map((q) => <option key={q} value={q}>{q}</option>)}
-            {i.variant && !qtyOpts.includes(i.variant) && (
-              <option value={i.variant}>{i.variant}</option>
-            )}
-          </select>
+            options={[
+              { value: "", label: "—" },
+              ...qtyOpts.map((q) => ({ value: q, label: q })),
+              ...(i.variant && !qtyOpts.includes(i.variant) ? [{ value: i.variant, label: i.variant }] : []),
+            ]}
+            onChange={(v) => setVariantFor(i, v)}
+          />
         </td>
         <td data-label="Category">
-          <select
-            className="input"
-            style={{ width: 200, padding: "8px 10px" }}
+          <SearchableSelect
+            className="menu-row-select-md"
             value={i.category || ""}
-            onChange={async (e) => {
-              await updateDoc(doc(db, "menuItems", i.id), { category: e.target.value });
+            options={[
+              ...(i.category && !menuCats.includes(i.category) ? [{ value: i.category, label: `${i.category} (old)` }] : []),
+              ...menuCats.map((c) => ({ value: c, label: c })),
+            ]}
+            onChange={async (v) => {
+              await updateDoc(doc(db, "menuItems", i.id), { category: v });
             }}
-          >
-            {i.category && !menuCats.includes(i.category) && (
-              <option value={i.category}>{i.category} (old)</option>
-            )}
-            {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          />
         </td>
         <td data-label="Price">
           <div className="row-actions">
@@ -254,22 +251,21 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
                   onSelect={pickCategory}
                 />
               </div>
-              <select
-                className="input"
+              <SearchableSelect
                 value={category}
-                onChange={(e) => pickCategory(e.target.value)}
-                required
-              >
-                <option value="">Select category</option>
-                {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+                placeholder="Select category"
+                options={menuCats.map((c) => ({ value: c, label: c }))}
+                onChange={pickCategory}
+              />
             </div>
             <div style={{ width: 150 }}>
               <label className="label">Quantity</label>
-              <select className="input" value={variant} onChange={(e) => setVariant(e.target.value)}>
-                <option value="">Select quantity</option>
-                {addQtyOptions.map((q) => <option key={q} value={q}>{q}</option>)}
-              </select>
+              <SearchableSelect
+                value={variant}
+                placeholder="Select quantity"
+                options={addQtyOptions.map((q) => ({ value: q, label: q }))}
+                onChange={setVariant}
+              />
             </div>
           </div>
           <div className="row">
@@ -323,33 +319,43 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
           </div>
           <div className="f">
             <label className="label">Category</label>
-            <select className="input" value={fCat} onChange={(e) => setFCat(e.target.value)}>
-              <option value="all">All categories</option>
-              {filterCats.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <SearchableSelect
+              value={fCat}
+              options={[{ value: "all", label: "All categories" }, ...filterCats.map((c) => ({ value: c, label: c }))]}
+              onChange={setFCat}
+            />
           </div>
           <div className="f">
             <label className="label">Quantity</label>
-            <select className="input" value={fQty} onChange={(e) => setFQty(e.target.value)}>
-              <option value="all">All quantities</option>
-              {filterQtys.map((q) => <option key={q} value={q}>{q}</option>)}
-            </select>
+            <SearchableSelect
+              value={fQty}
+              options={[{ value: "all", label: "All quantities" }, ...filterQtys.map((q) => ({ value: q, label: q }))]}
+              onChange={setFQty}
+            />
           </div>
           <div className="f">
             <label className="label">Stock</label>
-            <select className="input" value={fStock} onChange={(e) => setFStock(e.target.value)}>
-              <option value="all">All</option>
-              <option value="in">In stock</option>
-              <option value="out">Out of stock</option>
-            </select>
+            <SearchableSelect
+              value={fStock}
+              options={[
+                { value: "all", label: "All" },
+                { value: "in", label: "In stock" },
+                { value: "out", label: "Out of stock" },
+              ]}
+              onChange={setFStock}
+            />
           </div>
           <div className="f">
             <label className="label">Tax</label>
-            <select className="input" value={fTax} onChange={(e) => setFTax(e.target.value)}>
-              <option value="all">All</option>
-              <option value="on">Tax on</option>
-              <option value="off">Tax off</option>
-            </select>
+            <SearchableSelect
+              value={fTax}
+              options={[
+                { value: "all", label: "All" },
+                { value: "on", label: "Tax on" },
+                { value: "off", label: "Tax off" },
+              ]}
+              onChange={setFTax}
+            />
           </div>
           {filtersActive && (
             <button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   collection, onSnapshot, query, orderBy, where,
   deleteDoc, doc, Timestamp,
@@ -187,9 +188,11 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
         <div className="filter-bar">
           <div className="f">
             <label className="label">Date range</label>
-            <select className="input" value={rangeMode} onChange={(e) => setRangeMode(e.target.value)}>
-              {RANGE_OPTIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
+            <SearchableSelect
+              value={rangeMode}
+              options={RANGE_OPTIONS.map(([id, label]) => ({ value: id, label }))}
+              onChange={setRangeMode}
+            />
           </div>
           {rangeMode === "custom" && (
             <>
@@ -205,12 +208,16 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
           )}
           <div className="f">
             <label className="label">Payment</label>
-            <select className="input" value={payFilter} onChange={(e) => setPayFilter(e.target.value)}>
-              <option value="all">All payments</option>
-              <option value="Cash">💵 Cash only</option>
-              <option value="UPI">📱 UPI only</option>
-              <option value="Card">💳 Card only</option>
-            </select>
+            <SearchableSelect
+              value={payFilter}
+              options={[
+                { value: "all", label: "All payments" },
+                { value: "Cash", label: "💵 Cash only" },
+                { value: "UPI", label: "📱 UPI only" },
+                { value: "Card", label: "💳 Card only" },
+              ]}
+              onChange={setPayFilter}
+            />
           </div>
           <div className="f" style={{ maxWidth: 260 }}>
             <label className="label">Search item</label>
@@ -223,9 +230,11 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
           </div>
           <div className="f" style={{ maxWidth: 130 }}>
             <label className="label">Rows / page</label>
-            <select className="input" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n} / page</option>)}
-            </select>
+            <SearchableSelect
+              value={pageSize}
+              options={PAGE_SIZES.map((n) => ({ value: n, label: `${n} / page` }))}
+              onChange={setPageSize}
+            />
           </div>
           {canSeeTotals && (
             <div className="f row-actions" style={{ alignSelf: "flex-end", flex: "0 0 auto" }}>

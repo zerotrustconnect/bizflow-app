@@ -5,6 +5,7 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
 import { matchShop, normalizePayMethod } from "@/lib/constants";
+import SearchableSelect from "@/components/SearchableSelect";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const RANGES = [
@@ -211,14 +212,19 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
     <div>
       <div className="row" style={{ marginBottom: 16 }}>
         {shops.length > 0 && (
-          <select className="input" style={{ maxWidth: 200 }} value={shopFilter} onChange={(e) => setShopFilter(e.target.value)}>
-            <option value="all">All shops</option>
-            {shops.map((sh) => <option key={sh.id} value={sh.id}>{sh.name}</option>)}
-          </select>
+          <SearchableSelect
+            className="analytics-select"
+            value={shopFilter}
+            options={[{ value: "all", label: "All shops" }, ...shops.map((sh) => ({ value: sh.id, label: sh.name }))]}
+            onChange={setShopFilter}
+          />
         )}
-        <select className="input" style={{ maxWidth: 190 }} value={range} onChange={(e) => setRange(e.target.value)}>
-          {RANGES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
+        <SearchableSelect
+          className="analytics-select"
+          value={range}
+          options={RANGES.map(([id, label]) => ({ value: id, label }))}
+          onChange={setRange}
+        />
       </div>
 
       <div className="stat-grid">

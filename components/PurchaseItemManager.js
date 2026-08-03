@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   doc, setDoc, arrayUnion, arrayRemove,
   collection, addDoc, updateDoc, deleteDoc,
@@ -218,9 +219,11 @@ export default function PurchaseItemManager({
         <p className="confirm-modal-title">Manage Categories &amp; Items</p>
 
         <label className="label">Category</label>
-        <select className="input" value={selectedCat} onChange={(e) => { setSelectedCat(e.target.value); setError(""); }}>
-          {cats.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        <SearchableSelect
+          value={selectedCat}
+          options={cats.map((c) => ({ value: c, label: c }))}
+          onChange={(v) => { setSelectedCat(v); setError(""); }}
+        />
 
         <p className="label" style={{ marginTop: 18 }}>Items in {selectedCat || "—"}</p>
         {items.length > 0 ? (
@@ -237,9 +240,12 @@ export default function PurchaseItemManager({
                       onChange={(e) => setEditItemName(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveEditItem(i); } if (e.key === "Escape") setEditingItem(null); }}
                     />
-                    <select className="input pim-unit-select" value={editItemUnit} onChange={(e) => setEditItemUnit(e.target.value)}>
-                      {PURCHASE_UNITS.map((u) => <option key={u}>{u}</option>)}
-                    </select>
+                    <SearchableSelect
+                      className="pim-unit-select"
+                      value={editItemUnit}
+                      options={PURCHASE_UNITS.map((u) => ({ value: u, label: u }))}
+                      onChange={setEditItemUnit}
+                    />
                     <div className="row-actions">
                       <button type="button" className="btn-small" disabled={busy === i.id} onClick={() => saveEditItem(i)}>
                         {busy === i.id ? "Saving…" : "Save"}
@@ -280,9 +286,11 @@ export default function PurchaseItemManager({
                 />
               </div>
               <div style={{ width: 120 }}>
-                <select className="input" value={newItemUnit} onChange={(e) => setNewItemUnit(e.target.value)}>
-                  {PURCHASE_UNITS.map((u) => <option key={u}>{u}</option>)}
-                </select>
+                <SearchableSelect
+                  value={newItemUnit}
+                  options={PURCHASE_UNITS.map((u) => ({ value: u, label: u }))}
+                  onChange={setNewItemUnit}
+                />
               </div>
             </div>
             <div className="row-actions" style={{ marginTop: 10 }}>
