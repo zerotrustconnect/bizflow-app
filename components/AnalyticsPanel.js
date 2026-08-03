@@ -332,7 +332,7 @@ export default function AnalyticsPanel({ shops = [], defaultShopId }) {
           ))}
         </div>
 
-        <div className="card">
+        <div className="card" style={{ overflowX: "auto" }}>
           <p className="section-title" style={{ marginTop: 0 }}>Top 10 items ({rangeLabel.toLowerCase()})</p>
           <table className="table">
             <thead><tr><th>Item</th><th>Qty</th><th>Revenue</th></tr></thead>

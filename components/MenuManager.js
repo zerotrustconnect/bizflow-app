@@ -3,25 +3,20 @@
 import { useEffect, useState } from "react";
 import {
   collection, onSnapshot, query, orderBy,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, setDoc, arrayUnion,
+  addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
 import {
   CATEGORY_OPTIONS, QUANTITY_OPTIONS, NUMBER_OPTIONS, matchShop, sortCategories, quantityOptionsFor, mergeCats,
+  effectiveCategories,
 } from "@/lib/constants";
 import { fileToResizedDataUrl } from "@/lib/image";
+import { confirmDialog } from "@/lib/confirmDialog";
+import CategoryManager from "@/components/CategoryManager";
 
 export default function MenuManager({ role, shopId, defaultShopId, settings = {} }) {
-  const menuCats = mergeCats(CATEGORY_OPTIONS, settings.menuCategories);
-
-  async function addNewCategory() {
-    const n = prompt("New category name:");
-    if (!n || !n.trim()) return null;
-    const name = n.trim();
-    await setDoc(doc(db, "settings", "app"), { menuCategories: arrayUnion(name) }, { merge: true });
-    return name;
-  }
+  const menuCats = effectiveCategories(CATEGORY_OPTIONS, settings, "menuCategories");
 
   const [allItems, setAllItems] = useState([]);
   const [name, setName] = useState("");
@@ -119,7 +114,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
   }
 
   async function changePrice(item) {
-    const next = prompt(`New selling price for ${item.name} (₹):`, item.price);
+    const next = await promptDialog(`New selling price for ${item.name}:`, { title: "Edit price", defaultValue: item.price, placeholder: "₹" });
     if (next === null) return;
     const n = Number(next);
     if (isNaN(n) || n < 0) return alert("Enter a valid price.");
@@ -134,7 +129,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
     if (item.taxEnabled) {
       await updateDoc(doc(db, "menuItems", item.id), { taxEnabled: false });
     } else {
-      const rate = prompt(`Tax rate % for ${item.name}:`, item.taxRate || 5);
+      const rate = await promptDialog(`Tax rate % for ${item.name}:`, { title: "Set tax rate", defaultValue: item.taxRate || 5, placeholder: "%" });
       if (rate === null) return;
       await updateDoc(doc(db, "menuItems", item.id), {
         taxEnabled: true,
@@ -150,7 +145,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
   }
 
   async function remove(item) {
-    if (confirm(`Delete "${item.name}" from the menu?`)) {
+    if (await confirmDialog(`Delete "${item.name}" from the menu?`, { title: "Delete menu item?", confirmText: "Delete", danger: true })) {
       await deleteDoc(doc(db, "menuItems", item.id));
     }
   }
@@ -159,7 +154,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
     const qtyOpts = quantityOptionsFor(i.category || "Menu");
     return (
       <tr key={i.id}>
-        <td style={{ fontWeight: 600 }}>
+        <td style={{ fontWeight: 600 }} data-label="" className="tc-title">
           <div className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "center" }}>
             {i.image && <img className="admin-thumb" src={i.image} alt="" />}
             <div style={{ minWidth: 0 }}>
@@ -177,7 +172,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
             </div>
           </div>
         </td>
-        <td>
+        <td data-label="Quantity">
           <select
             className="input"
             style={{ width: 92, padding: "7px 6px" }}
@@ -191,39 +186,33 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
             )}
           </select>
         </td>
-        <td>
+        <td data-label="Category">
           <select
             className="input"
             style={{ width: 200, padding: "8px 10px" }}
             value={i.category || ""}
             onChange={async (e) => {
-              if (e.target.value === "__add__") {
-                const n = await addNewCategory();
-                if (n) await updateDoc(doc(db, "menuItems", i.id), { category: n });
-              } else {
-                await updateDoc(doc(db, "menuItems", i.id), { category: e.target.value });
-              }
+              await updateDoc(doc(db, "menuItems", i.id), { category: e.target.value });
             }}
           >
             {i.category && !menuCats.includes(i.category) && (
               <option value={i.category}>{i.category} (old)</option>
             )}
             {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
-            <option value="__add__">➕ Add new category…</option>
           </select>
         </td>
-        <td>
+        <td data-label="Price">
           <div className="row-actions">
             <span style={{ fontWeight: 700 }}>{inr(i.price)}</span>
             <button className="btn-small" onClick={() => changePrice(i)}>Edit</button>
           </div>
         </td>
-        <td>
+        <td data-label="Tax">
           <button className="btn-small" onClick={() => toggleTax(i)}>
             {i.taxEnabled ? (i.taxRate || 0) + "% ✓" : "Off"}
           </button>
         </td>
-        <td>
+        <td data-label="Stock">
           <div className="row-actions">
             <span className={"badge" + (i.available === false ? " off" : "")}>
               {i.available === false ? "Out of stock" : "In stock"}
@@ -233,7 +222,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
             </button>
           </div>
         </td>
-        <td><button className="btn-ghost" onClick={() => remove(i)}>Delete</button></td>
+        <td className="tc-actions" data-label=""><button className="btn-ghost" onClick={() => remove(i)}>Delete</button></td>
       </tr>
     );
   }
@@ -253,21 +242,26 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
               <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Fresh, made to order" />
             </div>
             <div style={{ flex: 1.6, minWidth: 240 }}>
-              <label className="label">Category *</label>
+              <div className="row" style={{ justifyContent: "space-between", marginBottom: 5 }}>
+                <label className="label" style={{ marginBottom: 0 }}>Category *</label>
+                <CategoryManager
+                  settingsField="menuCategories"
+                  baseCategories={CATEGORY_OPTIONS}
+                  settings={settings}
+                  label="menu categories"
+                  collectionPath="menuItems"
+                  currentValue={category}
+                  onSelect={pickCategory}
+                />
+              </div>
               <select
                 className="input"
                 value={category}
-                onChange={async (e) => {
-                  if (e.target.value === "__add__") {
-                    const n = await addNewCategory();
-                    if (n) pickCategory(n);
-                  } else pickCategory(e.target.value);
-                }}
+                onChange={(e) => pickCategory(e.target.value)}
                 required
               >
                 <option value="">Select category</option>
                 {menuCats.map((c) => <option key={c} value={c}>{c}</option>)}
-                <option value="__add__">➕ Add new category…</option>
               </select>
             </div>
             <div style={{ width: 150 }}>
@@ -368,7 +362,7 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
           )}
         </div>
 
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr><th>Item</th><th>Quantity</th><th>Category</th><th>Price</th><th>Tax</th><th>Stock</th><th></th></tr>
           </thead>

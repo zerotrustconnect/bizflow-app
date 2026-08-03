@@ -9,6 +9,7 @@ import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
 import { matchShop, sortCategories, normalizePayMethod } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 function todayStr() {
   const d = new Date();
@@ -28,7 +29,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const [imgFailed, setImgFailed] = useState({});
 
   // POS item filters
-  const [catFilter, setCatFilter] = useState("all");
+  const [activeGroupKey, setActiveGroupKey] = useState("all");
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -49,6 +50,16 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     );
   }, []);
 
+  // Just for the "Completed Today" quick-stat — today's sales, so we can
+  // count how many came from a self-order (fromOrder is set).
+  const [todaySales, setTodaySales] = useState([]);
+  useEffect(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const q = query(collection(db, "sales"), where("createdAt", ">=", Timestamp.fromDate(start)));
+    return onSnapshot(q, (snap) => setTodaySales(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+  }, []);
+
   // Editing a sale started from the Sales History tab lands here.
   useEffect(() => {
     if (initialEdit) {
@@ -61,15 +72,25 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const available = items.filter((i) => i.available !== false);
   const allCategories = sortCategories([...new Set(available.map((i) => i.category || "Menu"))]);
 
+  // "All items" first, then every category gets its own sidebar entry.
+  const navGroups = [
+    { key: "all", label: "All items", cats: allCategories },
+    ...allCategories.map((c) => ({ key: c, label: c, cats: [c] })),
+  ];
+  const currentGroup = navGroups.find((g) => g.key === activeGroupKey) || navGroups[0] || null;
+  const groupCats = currentGroup ? currentGroup.cats : allCategories;
+
   const term = search.trim().toLowerCase();
   const shown = available.filter(
     (i) =>
-      (catFilter === "all" || (i.category || "Menu") === catFilter) &&
+      groupCats.includes(i.category || "Menu") &&
       (!term ||
         i.name.toLowerCase().includes(term) ||
         (i.variant || "").toLowerCase().includes(term))
   );
-  const shownCategories = sortCategories([...new Set(shown.map((i) => i.category || "Menu"))]);
+  const shownCategories = groupCats.filter((c) =>
+    shown.some((i) => (i.category || "Menu") === c)
+  );
 
   const lines = Object.entries(cart);
   const subtotal = lines.reduce((s, [, l]) => s + l.price * l.qty, 0);
@@ -152,20 +173,29 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     await updateDoc(doc(db, "orders", o.id), { status: "completed" });
   }
 
+  // cls drives the badge/border color: yellow = pending, green = completed, red = failed.
   function orderPaymentInfo(o) {
     if (o.payMethod === "razorpay") {
       return o.payStatus === "paid"
-        ? { text: "✅ Paid online (Card via Razorpay)", cls: "paid" }
-        : { text: "⚠️ Online payment not completed — collect at counter", cls: "unpaid" };
+        ? { text: "Paid online via Razorpay", icon: "✅", cls: "completed" }
+        : { text: "Online payment didn't go through — collect cash", icon: "⚠️", cls: "failed" };
     }
     if (o.payMethod === "upi") {
-      return { text: "📱 UPI QR shown — confirm payment before handing over", cls: "unpaid" };
+      return { text: "Paying by UPI — please verify before handing over", icon: "📱", cls: "pending" };
     }
-    return { text: "💵 Pay at counter", cls: "counter" };
+    return { text: "Pay at counter", icon: "💵", cls: "pending" };
+  }
+
+  function timeAgoLabel(d) {
+    if (!d) return "";
+    const mins = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return mins + " min ago";
+    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
   }
 
   async function dismissOrder(o) {
-    if (confirm("Cancel self-order #" + o.orderNo + "?")) {
+    if (await confirmDialog("Cancel self-order #" + o.orderNo + "?", { title: "Cancel order?", confirmText: "Cancel order", danger: true })) {
       await updateDoc(doc(db, "orders", o.id), { status: "cancelled" });
     }
   }
@@ -213,30 +243,63 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   }
 
   const myPending = pendingOrders.filter((o) => matchShop(o.shopId, shopId, defaultShopId));
+  const awaitingUpi = myPending.filter((o) => o.payMethod === "upi").length;
+  const paymentFailed = myPending.filter((o) => o.payMethod === "razorpay" && o.payStatus !== "paid").length;
+  const completedToday = todaySales.filter(
+    (s) => s.fromOrder && matchShop(s.shopId, shopId, defaultShopId)
+  ).length;
 
   return (
     <div>
       {myPending.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <p className="section-title" style={{ marginTop: 0 }}>🔔 Self-orders waiting ({myPending.length})</p>
+        <div style={{ marginBottom: 20 }}>
+          <div className="waiting-banner">
+            <span className="waiting-bell">🔔</span>
+            <span className="waiting-title">Self-orders waiting</span>
+            <span className="waiting-count">{myPending.length}</span>
+          </div>
+
+          <div className="order-stats-row">
+            <div className="order-stat-chip amber">
+              <span>⏳ Awaiting UPI Verification</span>
+              <b>{awaitingUpi}</b>
+            </div>
+            <div className="order-stat-chip red">
+              <span>⚠️ Payment Failed</span>
+              <b>{paymentFailed}</b>
+            </div>
+            <div className="order-stat-chip green">
+              <span>✓ Completed Today</span>
+              <b>{completedToday}</b>
+            </div>
+          </div>
+
           {myPending.map((o) => {
             const pay = orderPaymentInfo(o);
             return (
-              <div className="pending-order" key={o.id}>
-                <div>
-                  <div className="row" style={{ alignItems: "center", gap: 8, marginBottom: 3 }}>
-                    <b style={{ fontSize: 16 }}>#{o.orderNo}</b>
-                    <span className={"order-pay-badge " + pay.cls}>{pay.text}</span>
+              <div className={"pending-order " + pay.cls} key={o.id}>
+                <div className="ot-main">
+                  <div className="ot-top">
+                    <span className="ot-number">#{o.orderNo}</span>
+                    <span className="muted">🕐 {timeAgoLabel(tsToDate(o.createdAt))}</span>
                   </div>
-                  <div>{(o.items || []).map((it) => it.name + " ×" + it.qty).join(", ")}</div>
-                  <div className="muted">
-                    {inr(o.total)} ·{" "}
-                    {tsToDate(o.createdAt)?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || ""}
+                  <span className={"order-pay-badge " + pay.cls}>
+                    <span className="opb-dot" />{pay.text}
+                  </span>
+                  <div className="ot-items">
+                    {(o.items || []).map((it, idx) => (
+                      <span className="ot-item" key={idx}>
+                        {it.name} <b>×{it.qty}</b>{idx < (o.items || []).length - 1 ? "," : ""}
+                      </span>
+                    ))}
                   </div>
                 </div>
-                <div className="row">
-                  <button className="btn" onClick={() => acceptOrder(o)}>✓ Done — record sale</button>
-                  <button className="btn-ghost" onClick={() => dismissOrder(o)}>✕ Cancel</button>
+                <div className="ot-side">
+                  <span className="ot-amount">{inr(o.total)}</span>
+                  <div className="row">
+                    <button className="btn" onClick={() => acceptOrder(o)}>Complete ✓</button>
+                    <button className="btn-ghost" onClick={() => dismissOrder(o)}>Cancel</button>
+                  </div>
                 </div>
               </div>
             );
@@ -245,73 +308,75 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
       )}
       <div className="pos-layout">
         <div>
-          {/* Category chips + search */}
+          {/* Search */}
           <div className="row" style={{ marginBottom: 12 }}>
             <input
               className="input"
-              style={{ maxWidth: 240 }}
+              style={{ maxWidth: 280 }}
               placeholder="🔍 Search item…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="tabs" style={{ margin: "0 0 14px" }}>
-            <button
-              className={"tab" + (catFilter === "all" ? " active" : "")}
-              onClick={() => setCatFilter("all")}
-            >
-              All
-            </button>
-            {allCategories.map((c) => (
-              <button
-                key={c}
-                className={"tab" + (catFilter === c ? " active" : "")}
-                onClick={() => setCatFilter(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
 
           {available.length === 0 && (
             <div className="card muted">No in-stock items in this shop — add items in the Menu Items tab.</div>
           )}
-          {shown.length === 0 && available.length > 0 && (
-            <div className="card muted">No items match your filter.</div>
-          )}
-          {shownCategories.map((cat) => (
-            <div key={cat} style={{ marginBottom: 18 }}>
-              <p className="pos-cat-head">{cat}</p>
-              <div className="pos-items">
-                {shown
-                  .filter((i) => (i.category || "Menu") === cat)
-                  .map((i) => (
-                    <button className="pos-item" key={i.id} onClick={() => tap(i)}>
-                      {(() => {
-                        const auto = resolveAutoImage(i);
-                        const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
-                        return src ? (
-                          <img
-                            className="pos-thumb"
-                            src={src}
-                            alt=""
-                            onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
-                          />
-                        ) : (
-                          <span className="pos-thumb-ph">{auto.emoji}</span>
-                        );
-                      })()}
-                      <div className="n">
-                        {i.name}
-                        {i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
-                        {i.variant && <div className="variant-tag">{i.variant}</div>}
-                      </div>
-                      <div className="p">{inr(i.price)}</div>
-                    </button>
-                  ))}
+          {available.length > 0 && (
+            <div className="kiosk-body">
+              <div className="kiosk-sidebar">
+                {navGroups.map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    className={"kiosk-nav-btn" + (currentGroup && g.key === currentGroup.key ? " active" : "")}
+                    onClick={() => setActiveGroupKey(g.key)}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="kiosk-content">
+                {shown.length === 0 && (
+                  <div className="card muted">No items match your filter.</div>
+                )}
+                {shownCategories.map((cat) => (
+                  <div key={cat} style={{ marginBottom: 18 }}>
+                    {shownCategories.length > 1 && <p className="pos-cat-head">{cat}</p>}
+                    <div className="pos-items">
+                      {shown
+                        .filter((i) => (i.category || "Menu") === cat)
+                        .map((i) => (
+                          <button className="pos-item" key={i.id} onClick={() => tap(i)}>
+                            {(() => {
+                              const auto = resolveAutoImage(i);
+                              const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
+                              return src ? (
+                                <img
+                                  className="pos-thumb"
+                                  src={src}
+                                  alt=""
+                                  onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
+                                />
+                              ) : (
+                                <span className="pos-thumb-ph">{auto.emoji}</span>
+                              );
+                            })()}
+                            <div className="n">
+                              {i.name}
+                              {i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
+                              {i.variant && <div className="variant-tag">{i.variant}</div>}
+                            </div>
+                            <div className="p">{inr(i.price)}</div>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
+          )}
         </div>
 
         <div className="card">

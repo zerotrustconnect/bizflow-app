@@ -10,6 +10,7 @@ import { inr, tsToDate } from "@/lib/format";
 import { matchShop, normalizePayMethod } from "@/lib/constants";
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const RANGE_OPTIONS = [
   ["today", "Today"],
@@ -132,7 +133,7 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
   const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   async function removeSale(sale) {
-    if (confirm(`Delete this sale of ${inr(sale.total)}?`)) {
+    if (await confirmDialog(`Delete this sale of ${inr(sale.total)}?`, { title: "Delete sale?", confirmText: "Delete", danger: true })) {
       await deleteDoc(doc(db, "sales", sale.id));
     }
   }
@@ -262,7 +263,7 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
       )}
 
       <div className="card" style={{ overflowX: "auto" }}>
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr><th>Date</th><th>Time</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr>
           </thead>
@@ -273,18 +274,18 @@ export default function SalesHistoryPanel({ role, shopId, defaultShopId, shops =
               const cls = pm === "Cash" ? "cash" : pm === "Card" ? "card" : "upi";
               return (
                 <tr key={s.id}>
-                  <td className="muted">{d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
-                  <td className="muted">
+                  <td className="muted" data-label="Date">{d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
+                  <td className="muted" data-label="Time">
                     {d ? d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—"}
                   </td>
-                  <td>
+                  <td data-label="" className="tc-title" style={{ fontWeight: 600 }}>
                     {(s.items || [])
                       .map((it) => it.name + (it.variant ? " " + it.variant : "") + " ×" + it.qty)
                       .join(", ")}
                   </td>
-                  <td><span className={"pay-badge " + cls}>{pm}</span></td>
-                  <td style={{ fontWeight: 700 }}>{inr(s.total)}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>
+                  <td data-label="Payment"><span className={"pay-badge " + cls}>{pm}</span></td>
+                  <td style={{ fontWeight: 700 }} data-label="Total">{inr(s.total)}</td>
+                  <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
                     <div className="row-actions">
                       <button className="btn-small" onClick={() => onEdit && onEdit(s)}>Edit</button>
                       <button className="btn-ghost" onClick={() => removeSale(s)}>Delete</button>

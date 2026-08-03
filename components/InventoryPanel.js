@@ -8,6 +8,8 @@ import {
 import { db } from "@/lib/firebase";
 import { inr, tsToDate } from "@/lib/format";
 import { matchShop } from "@/lib/constants";
+import { confirmDialog } from "@/lib/confirmDialog";
+import { promptDialog } from "@/lib/promptDialog";
 
 export default function InventoryPanel({ shopId, defaultShopId }) {
   const [items, setItems] = useState([]);
@@ -52,7 +54,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   const fmtD = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   async function useStock(i) {
-    const n = prompt(`How much ${i.name} was used? (${i.unit || "units"})`, "");
+    const n = await promptDialog(`How much ${i.name} was used?`, { title: "Use stock", placeholder: i.unit || "units" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q <= 0) return alert("Enter a valid quantity.");
@@ -60,7 +62,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   }
 
   async function setStock(i) {
-    const n = prompt(`Set current stock of ${i.name} (${i.unit || "units"}):`, i.stock);
+    const n = await promptDialog(`Set current stock of ${i.name}:`, { title: "Set stock", defaultValue: i.stock, placeholder: i.unit || "units" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q < 0) return alert("Enter a valid quantity.");
@@ -68,7 +70,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   }
 
   async function setLevel(i) {
-    const n = prompt(`Alert me when ${i.name} stock is at or below (${i.unit || "units"}):`, i.lowThreshold ?? 2);
+    const n = await promptDialog(`Alert me when ${i.name} stock is at or below:`, { title: "Set low-stock alert", defaultValue: i.lowThreshold ?? 2, placeholder: i.unit || "units" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q < 0) return alert("Enter a valid number.");
@@ -76,7 +78,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   }
 
   async function remove(i) {
-    if (confirm(`Remove "${i.name}" from inventory?`)) {
+    if (await confirmDialog(`Remove "${i.name}" from inventory?`, { title: "Remove item?", confirmText: "Remove", danger: true })) {
       await deleteDoc(doc(db, "inventory", i.id));
     }
   }
@@ -110,7 +112,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
       </div>
 
       <div className="card" style={{ overflowX: "auto" }}>
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr><th>Item</th><th>Category</th><th>In stock</th><th>Alert level</th><th>Next expiry</th><th></th></tr>
           </thead>
@@ -120,21 +122,21 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
               const exp = tsToDate(i.nextExpiry);
               return (
                 <tr key={i.id}>
-                  <td style={{ fontWeight: 600 }}>{i.name}</td>
-                  <td className="muted">{i.category}</td>
-                  <td>
+                  <td style={{ fontWeight: 600 }} data-label="" className="tc-title">{i.name}</td>
+                  <td className="muted" data-label="Category">{i.category}</td>
+                  <td data-label="In stock">
                     <span className={"stock-badge " + (low ? "stock-low" : "stock-ok")}>
                       {Math.round(Number(i.stock) * 100) / 100} {i.unit || ""}
                     </span>
                   </td>
-                  <td className="muted">
+                  <td className="muted" data-label="Alert level">
                     <div className="row-actions">
                       <span>≤ {i.lowThreshold ?? "—"} {i.unit || ""}</span>
                       <button className="btn-small" onClick={() => setLevel(i)}>Edit</button>
                     </div>
                   </td>
-                  <td className="muted">{exp ? fmtD(exp) : "—"}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>
+                  <td className="muted" data-label="Next expiry">{exp ? fmtD(exp) : "—"}</td>
+                  <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
                     <div className="row-actions">
                       <button className="btn-small" onClick={() => useStock(i)}>− Use</button>
                       <button className="btn-small" onClick={() => setStock(i)}>Set stock</button>

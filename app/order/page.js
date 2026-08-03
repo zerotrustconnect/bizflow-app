@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { collection, doc, onSnapshot, query, orderBy, addDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, orderBy, addDoc, serverTimestamp } from "firebase/firestore";
 import confetti from "canvas-confetti";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
@@ -79,23 +79,11 @@ export default function SelfOrderPage() {
   const visible = items.filter((i) => matchShop(i.shopId, selectedShop, defaultShopId));
   const categories = sortForMenuBoard([...new Set(visible.map((i) => i.category || "Menu"))]);
 
-  // Categories with very few items get clubbed into one "More items" nav entry
-  // instead of cluttering the sidebar with near-empty sections.
-  const CLUB_THRESHOLD = 3;
-  const catCounts = {};
-  for (const c of categories) {
-    catCounts[c] = visible.filter((i) => (i.category || "Menu") === c).length;
-  }
-  const bigCats = categories.filter((c) => catCounts[c] >= CLUB_THRESHOLD);
-  const smallCats = categories.filter((c) => catCounts[c] < CLUB_THRESHOLD);
-  const navGroups = bigCats.map((c) => ({ key: c, label: c, cats: [c] }));
-  if (smallCats.length) {
-    navGroups.push({
-      key: "__more",
-      label: smallCats.length <= 2 ? smallCats.join(" & ") : "More items",
-      cats: smallCats,
-    });
-  }
+  // "All items" comes first, then every category gets its own sidebar entry.
+  const navGroups = [
+    { key: "__all", label: "All items", cats: categories },
+    ...categories.map((c) => ({ key: c, label: c, cats: [c] })),
+  ];
   const currentGroup = navGroups.find((g) => g.key === activeGroupKey) || navGroups[0] || null;
 
   const lines = Object.entries(cart);
@@ -166,7 +154,7 @@ export default function SelfOrderPage() {
     }
 
     if (payMethod !== "razorpay") {
-      setPlaced({ orderNo, total, payMethod, payStatus: "na" });
+      setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: "na" });
       setCart({});
       setConfirming(false);
       setPlacing(false);
@@ -207,9 +195,9 @@ export default function SelfOrderPage() {
               }),
             });
             const vd = await v.json();
-            setPlaced({ orderNo, total, payMethod, payStatus: vd.verified ? "paid" : "pending" });
+            setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: vd.verified ? "paid" : "pending" });
           } catch {
-            setPlaced({ orderNo, total, payMethod, payStatus: "pending" });
+            setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: "pending" });
           }
           setCart({});
           setConfirming(false);
@@ -218,7 +206,7 @@ export default function SelfOrderPage() {
         modal: {
           ondismiss: function () {
             // Payment window closed without paying — order still exists, can pay at counter.
-            setPlaced({ orderNo, total, payMethod, payStatus: "pending" });
+            setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: "pending" });
             setCart({});
             setConfirming(false);
             setPlacing(false);
@@ -226,7 +214,7 @@ export default function SelfOrderPage() {
         },
       });
       rzp.on("payment.failed", function () {
-        setPlaced({ orderNo, total, payMethod, payStatus: "pending" });
+        setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: "pending" });
         setCart({});
         setConfirming(false);
         setPlacing(false);
@@ -234,7 +222,7 @@ export default function SelfOrderPage() {
       rzp.open();
     } catch (e) {
       setPayError(e.message || "Online payment isn't available right now — you can still pay at the counter.");
-      setPlaced({ orderNo, total, payMethod, payStatus: "pending" });
+      setPlaced({ orderId: orderRef.id, orderNo, total, payMethod, payStatus: "pending" });
       setCart({});
       setConfirming(false);
       setPlacing(false);
@@ -253,32 +241,48 @@ export default function SelfOrderPage() {
 
   // ---------- success screen ----------
   if (placed) {
+    // Only a Razorpay payment that came back verified from our server ever
+    // gets the celebratory "paid" treatment. The shop's own UPI QR has no
+    // gateway behind it — nothing can confirm from the backend whether the
+    // customer actually paid, so we never claim it's paid on their say-so.
     const paid = placed.payStatus === "paid";
     return (
       <div className="kiosk">
-        <div className="card" style={{ maxWidth: 480, margin: "40px auto", textAlign: "center" }}>
-          <p style={{ fontSize: 50, margin: 0 }}>{paid ? "🎉" : "✅"}</p>
-          <h2 style={{ margin: "6px 0" }}>{paid ? "Order placed successfully!" : "Order placed!"}</h2>
-          <p className="muted">Your order number</p>
+        <div className="card success-card">
+          <p className="success-icon">{paid ? "🎉" : "✅"}</p>
+          <h2 className="success-heading">{paid ? "Order placed successfully!" : "Order placed!"}</h2>
+          <p className="success-sub">Your order number</p>
           <div className="order-token">#{placed.orderNo}</div>
-          <p style={{ fontWeight: 700, fontSize: 20 }}>Total: {inr(placed.total)}</p>
+          <p className="success-total">Total: {inr(placed.total)}</p>
+
           {paid ? (
-            <p style={{ color: "#16a34a", fontWeight: 700, fontSize: 17 }}>
-              Payment received. Collect your order and enjoy! 🎉
-            </p>
+            <div className="next-steps ns-paid">
+              <p className="ns-title">🎉 Payment received!</p>
+              <p className="ns-body">Head to the counter to collect your order — you're all set. Enjoy!</p>
+            </div>
           ) : placed.payMethod === "upi" && qrSrc ? (
-            <div className="qr-box">
-              <img src={qrSrc} alt="UPI payment QR" width={260} height={260} />
-              <p className="muted" style={{ marginTop: 10 }}>
-                Scan with GPay / PhonePe / Paytm to pay {inr(placed.total)}, then collect at the counter with order #{placed.orderNo}.
+            <div className="next-steps ns-upi">
+              <p className="ns-title">📱 Scan to pay {inr(placed.total)}</p>
+              <div className="qr-box">
+                <img src={qrSrc} alt="UPI payment QR" width={220} height={220} />
+              </div>
+              <p className="ns-body">
+                Scan with GPay, PhonePe or Paytm to pay, then show this screen at the counter — our staff will
+                confirm your payment and hand over order <b>#{placed.orderNo}</b>.
               </p>
             </div>
-          ) : payError ? (
-            <p className="muted">{payError} Please pay {inr(placed.total)} at the counter and mention order #{placed.orderNo}.</p>
           ) : (
-            <p className="muted">Please pay {inr(placed.total)} at the counter and mention order #{placed.orderNo}.</p>
+            <div className="next-steps ns-counter">
+              <p className="ns-title">💰 Pay at the counter</p>
+              <p className="ns-body">
+                {payError ? payError + " " : ""}
+                Please pay <b>{inr(placed.total)}</b> at the counter and mention order <b>#{placed.orderNo}</b> to
+                collect your order.
+              </p>
+            </div>
           )}
-          <button className="btn" style={{ marginTop: 14 }} onClick={() => { setPlaced(null); setPayError(""); setView("menu"); }}>
+
+          <button className="btn checkout-submit" style={{ marginTop: 18 }} onClick={() => { setPlaced(null); setPayError(""); setView("menu"); }}>
             Order more
           </button>
         </div>
@@ -356,8 +360,9 @@ export default function SelfOrderPage() {
       )}
 
       {view === "cart" && (
-        <div className="card" style={{ maxWidth: 560, margin: "0 auto" }}>
-          <p className="section-title" style={{ marginTop: 0 }}>Place your order</p>
+        <div className="card checkout-card">
+          <p className="checkout-heading">🧾 Review your order</p>
+          <p className="checkout-sub">Check everything looks right, then choose how you'd like to pay.</p>
           {lines.length === 0 && <p className="muted">Your order is empty — go back and add items.</p>}
           {lines.map(([id, l]) => (
             <div className="cart-line" key={id}>
@@ -380,25 +385,49 @@ export default function SelfOrderPage() {
           )}
           <div className="cart-total"><span>Total</span><span>{inr(total)}</span></div>
 
-          <p className="label">How would you like to pay?</p>
-          <div className="pay-toggle">
-            <button type="button" className={"pay-btn" + (payMethod === "counter" ? " active-cash" : "")} onClick={() => setPayMethod("counter")}>
-              💵 Pay at counter
+          <p className="pay-heading">How would you like to pay?</p>
+          <div className="pay-options">
+            <button
+              type="button"
+              className={"pay-option cash" + (payMethod === "counter" ? " active" : "")}
+              onClick={() => setPayMethod("counter")}
+            >
+              <span className="po-icon">💵</span>
+              <span className="po-text">
+                <span className="po-title">Pay at counter</span>
+                <span className="po-sub">Cash — pay when you collect your order</span>
+              </span>
             </button>
             {canUpi && (
-              <button type="button" className={"pay-btn" + (payMethod === "upi" ? " active-gpay" : "")} onClick={() => setPayMethod("upi")}>
-                📱 UPI QR
+              <button
+                type="button"
+                className={"pay-option upi" + (payMethod === "upi" ? " active" : "")}
+                onClick={() => setPayMethod("upi")}
+              >
+                <span className="po-icon">📱</span>
+                <span className="po-text">
+                  <span className="po-title">Scan & pay</span>
+                  <span className="po-sub">UPI QR code — pay from any UPI app</span>
+                </span>
               </button>
             )}
-            <button type="button" className={"pay-btn" + (payMethod === "razorpay" ? " active-gpay" : "")} onClick={() => setPayMethod("razorpay")}>
-              ⚡ Razorpay
+            <button
+              type="button"
+              className={"pay-option card" + (payMethod === "razorpay" ? " active" : "")}
+              onClick={() => setPayMethod("razorpay")}
+            >
+              <span className="po-icon">⚡</span>
+              <span className="po-text">
+                <span className="po-title">Pay online now</span>
+                <span className="po-sub">Card, UPI or wallet via Razorpay</span>
+              </span>
             </button>
           </div>
 
-          <button className="btn" style={{ width: "100%" }} disabled={lines.length === 0} onClick={() => setConfirming(true)}>
-            Place your order →
+          <button className="btn checkout-submit" disabled={lines.length === 0} onClick={() => setConfirming(true)}>
+            ✅ Confirm & place order — {inr(total)}
           </button>
-          <button className="btn-small" style={{ width: "100%", marginTop: 8 }} onClick={() => setView("menu")}>
+          <button className="link-btn checkout-back" onClick={() => setView("menu")}>
             ← Add more items
           </button>
         </div>
@@ -416,7 +445,7 @@ export default function SelfOrderPage() {
       {confirming && (
         <div className="kiosk-overlay" onClick={() => !placing && setConfirming(false)}>
           <div className="kiosk-modal" onClick={(e) => e.stopPropagation()}>
-            <p className="section-title" style={{ marginTop: 0 }}>Confirm your order</p>
+            <p className="confirm-heading">Confirm your order</p>
             {lines.map(([id, l]) => (
               <div className="order-line" key={id}>
                 <span>{l.name}{l.variant ? " " + l.variant : ""} × {l.qty}</span>
@@ -424,21 +453,18 @@ export default function SelfOrderPage() {
               </div>
             ))}
             {tax > 0 && <div className="order-line"><span>Tax</span><b>{inr(tax)}</b></div>}
-            <div className="order-line" style={{ fontSize: 19, borderBottom: "none" }}>
+            <div className="order-line" style={{ fontSize: 20, borderBottom: "none" }}>
               <b>Total</b><b>{inr(total)}</b>
             </div>
-            <p className="muted">
-              Payment: {
-                payMethod === "razorpay" ? "⚡ Razorpay (UPI / card / wallet)"
-                : payMethod === "upi" ? "📱 UPI QR (scan after placing)"
-                : "💵 Pay at counter"
-              }
-            </p>
-            <button className="btn" style={{ width: "100%" }} disabled={placing} onClick={placeOrder}>
+            <p className="confirm-payment-label">Payment method</p>
+            <div className={"confirm-payment-chip " + (payMethod === "razorpay" ? "card" : payMethod === "upi" ? "upi" : "cash")}>
+              {payMethod === "razorpay" ? "⚡ Razorpay — card / UPI / wallet" : payMethod === "upi" ? "📱 UPI QR — scan after placing" : "💵 Pay at counter"}
+            </div>
+            <button className="btn checkout-submit" disabled={placing} onClick={placeOrder}>
               {placing ? "Placing…" : "✓ Confirm & place order"}
             </button>
-            <button className="btn-small" style={{ width: "100%", marginTop: 8 }} disabled={placing} onClick={() => setConfirming(false)}>
-              Go back
+            <button className="link-btn checkout-back" disabled={placing} onClick={() => setConfirming(false)}>
+              ← Go back
             </button>
           </div>
         </div>

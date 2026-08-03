@@ -1,4 +1,5 @@
 import "./globals.css";
+import ConfirmProvider from "@/components/ConfirmProvider";
 
 export const metadata = {
   title: "Juice & Chaat Junction",
@@ -11,10 +12,18 @@ export const metadata = {
   },
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0f766e",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ConfirmProvider>{children}</ConfirmProvider>
+      </body>
     </html>
   );
 }

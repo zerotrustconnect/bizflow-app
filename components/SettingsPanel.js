@@ -7,6 +7,8 @@ import {
 import { db, auth } from "@/lib/firebase";
 import { fileToResizedDataUrl } from "@/lib/image";
 import BackupPanel from "@/components/BackupPanel";
+import { confirmDialog } from "@/lib/confirmDialog";
+import { promptDialog } from "@/lib/promptDialog";
 
 export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
@@ -76,11 +78,17 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
   async function userAction(u, action) {
     let password;
     if (action === "reset") {
-      password = prompt("New password for " + u.email + " (min 6 characters):");
+      password = await promptDialog("New password for " + u.email + " (min 6 characters):", { title: "Reset password" });
       if (!password) return;
     }
-    if (action === "delete" && !confirm("Delete login " + u.email + "? This cannot be undone.")) return;
-    if (action === "disable" && !confirm("Disable " + u.email + "? They will not be able to sign in.")) return;
+    if (
+      action === "delete" &&
+      !(await confirmDialog("Delete login " + u.email + "? This cannot be undone.", { title: "Delete login?", confirmText: "Delete", danger: true }))
+    ) return;
+    if (
+      action === "disable" &&
+      !(await confirmDialog("Disable " + u.email + "? They will not be able to sign in.", { title: "Disable login?", confirmText: "Disable", danger: true }))
+    ) return;
     try {
       await api("POST", { action, uid: u.uid, password });
       await loadUsers();
@@ -123,13 +131,18 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
   }
 
   async function renameShop(s) {
-    const next = prompt("New name for this shop:", s.name);
+    const next = await promptDialog("New name for this shop:", { title: "Rename shop", defaultValue: s.name });
     if (!next || !next.trim()) return;
     await updateDoc(doc(db, "shops", s.id), { name: next.trim() });
   }
 
   async function removeShop(s) {
-    if (confirm(`Delete shop "${s.name}"? Its items/sales stay in the database but will fall back to the first shop.`)) {
+    if (
+      await confirmDialog(
+        `Delete shop "${s.name}"? Its items/sales stay in the database but will fall back to the first shop.`,
+        { title: "Delete shop?", confirmText: "Delete", danger: true }
+      )
+    ) {
       await deleteDoc(doc(db, "shops", s.id));
     }
   }
@@ -229,18 +242,19 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
           />
           <button className="btn">Add shop</button>
         </form>
-        <table className="table">
+        <div style={{ overflowX: "auto" }}>
+        <table className="table table-cards">
           <thead><tr><th>Shop</th><th></th></tr></thead>
           <tbody>
             {shops.map((s, i) => (
               <tr key={s.id}>
-                <td style={{ fontWeight: 600 }}>
+                <td style={{ fontWeight: 600 }} data-label="" className="tc-title">
                   <div className="row" style={{ gap: 10 }}>
                     {s.logo && <img className="admin-thumb" src={s.logo} alt="logo" />}
                     <span>{s.name} {i === 0 && <span className="badge">default</span>}</span>
                   </div>
                 </td>
-                <td style={{ whiteSpace: "nowrap" }}>
+                <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
                   <div className="row-actions">
                     <label className="btn-small" style={{ cursor: "pointer" }}>
                       {s.logo ? "🖼️ Change logo" : "🖼️ Upload logo"}
@@ -258,6 +272,7 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
             )}
           </tbody>
         </table>
+        </div>
         <p className="muted" style={{ marginTop: 8 }}>
           Existing items and sales created before shops were added are counted under the first (default) shop.
           The logo appears on that shop&apos;s menu screen. Each shop&apos;s menu screen: <b>/?shop=SHOP_ID</b> — use the &quot;View menu screen&quot; link in the top bar after selecting a shop.
@@ -301,7 +316,8 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
         )}
         {users === null && !usersError && <p className="muted">Loading accounts…</p>}
         {users && users.length > 0 && (
-          <table className="table">
+          <div style={{ overflowX: "auto" }}>
+          <table className="table table-cards">
             <thead>
               <tr><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr>
             </thead>
@@ -312,19 +328,19 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
                   .includes((u.email || "").toLowerCase());
                 return (
                   <tr key={u.uid}>
-                    <td style={{ fontWeight: 600 }}>{u.email}</td>
-                    <td>
+                    <td style={{ fontWeight: 600 }} data-label="" className="tc-title">{u.email}</td>
+                    <td data-label="Role">
                       <span className={"role-chip" + (isOwner ? " owner" : "")} style={{ color: isOwner ? undefined : "#475569" }}>
                         {isOwner ? "Owner" : "Shopkeeper"}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={"badge" + (u.disabled ? " off" : "")}>
                         {u.disabled ? "Disabled" : "Active"}
                       </span>
                     </td>
-                    <td className="muted">{u.lastSignIn ? new Date(u.lastSignIn).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Never"}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>
+                    <td className="muted" data-label="Last sign-in">{u.lastSignIn ? new Date(u.lastSignIn).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Never"}</td>
+                    <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
                       {isOwner && !isSuper && (u.email || "").toLowerCase() !== (userEmail || "").toLowerCase() ? (
                         <span className="muted">—</span>
                       ) : (
@@ -347,6 +363,7 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
               })}
             </tbody>
           </table>
+          </div>
         )}
         <p className="muted" style={{ marginTop: 8 }}>
           Create shopkeeper logins here and share the email + password with your staff.
@@ -362,13 +379,15 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
           <input className="input" style={{ maxWidth: 480 }} value={owners} onChange={(e) => setOwners(e.target.value)} />
           <button
             className="btn"
-            onClick={() => {
+            onClick={async () => {
               const list = owners.split(",").map((s) => s.trim()).filter(Boolean);
               const me = (userEmail || "").toLowerCase();
               if (!list.map((e) => e.toLowerCase()).includes(me)) {
-                if (!confirm("Warning: your own email (" + userEmail + ") is NOT in this list. You will lose owner access. Continue anyway?")) {
-                  return;
-                }
+                const ok = await confirmDialog(
+                  "Warning: your own email (" + userEmail + ") is NOT in this list. You will lose owner access. Continue anyway?",
+                  { title: "Remove yourself as owner?", confirmText: "Continue anyway", danger: true }
+                );
+                if (!ok) return;
               }
               saveSetting({ ownerEmails: list });
             }}

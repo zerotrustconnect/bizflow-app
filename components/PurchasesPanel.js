@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import {
   collection, onSnapshot, query, orderBy, where, getDocs,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp, increment, setDoc, arrayUnion,
+  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp, increment,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr, tsToDate, rangeOf } from "@/lib/format";
-import { matchShop, PURCHASE_CATEGORIES, mergeCats } from "@/lib/constants";
+import { matchShop, PURCHASE_CATEGORIES, effectiveCategories } from "@/lib/constants";
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
+import { confirmDialog } from "@/lib/confirmDialog";
+import CategoryManager from "@/components/CategoryManager";
 
 const CATEGORIES = PURCHASE_CATEGORIES; // base list; custom ones merged in-component
 const UNITS = ["kg", "g", "litre", "ml", "pcs", "pack", "dozen", "box", "bag", "bottle"];
@@ -43,16 +45,8 @@ function todayStr() {
 }
 
 export default function PurchasesPanel({ role, shopId, defaultShopId, shops = [], settings = {} }) {
-  const allCats = mergeCats(CATEGORIES, settings.purchaseCategories);
+  const allCats = effectiveCategories(CATEGORIES, settings, "purchaseCategories");
   const shopName = shops.find((s) => s.id === shopId)?.name || "All shops";
-
-  async function addNewCategory() {
-    const n = prompt("New purchase category name:");
-    if (!n || !n.trim()) return null;
-    const name = n.trim();
-    await setDoc(doc(db, "settings", "app"), { purchaseCategories: arrayUnion(name) }, { merge: true });
-    return name;
-  }
 
   const isOwner = role === "owner";
   const [all, setAll] = useState([]);
@@ -73,6 +67,12 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
   const [to, setTo] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [search, setSearch] = useState("");
+
+  // If the selected category gets renamed or deleted via Manage, fall back
+  // to the first available one instead of leaving a stale/blank selection.
+  useEffect(() => {
+    if (allCats.length && !allCats.includes(category)) setCategory(allCats[0]);
+  }, [allCats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let start, end;
@@ -263,7 +263,12 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
   }
 
   async function remove(x) {
-    if (confirm(`Delete purchase "${x.description}" (${inr(x.amount)})? Note: inventory stock is not reduced automatically.`)) {
+    if (
+      await confirmDialog(
+        `Delete purchase "${x.description}" (${inr(x.amount)})? Note: inventory stock is not reduced automatically.`,
+        { title: "Delete purchase?", confirmText: "Delete", danger: true }
+      )
+    ) {
       await deleteDoc(doc(db, "expenses", x.id));
     }
   }
@@ -305,19 +310,25 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
               </select>
             </div>
             <div style={{ flex: 2, minWidth: 260 }}>
-              <label className="label">Category</label>
+              <div className="row" style={{ justifyContent: "space-between", marginBottom: 5 }}>
+                <label className="label" style={{ marginBottom: 0 }}>Category</label>
+                <CategoryManager
+                  settingsField="purchaseCategories"
+                  baseCategories={CATEGORIES}
+                  settings={settings}
+                  label="purchase categories"
+                  collectionPath="expenses"
+                  recordFilter={(d) => Boolean(d.qty)}
+                  currentValue={category}
+                  onSelect={setCategory}
+                />
+              </div>
               <select
                 className="input"
                 value={category}
-                onChange={async (e) => {
-                  if (e.target.value === "__add__") {
-                    const n = await addNewCategory();
-                    if (n) setCategory(n);
-                  } else setCategory(e.target.value);
-                }}
+                onChange={(e) => setCategory(e.target.value)}
               >
                 {allCats.map((c) => <option key={c}>{c}</option>)}
-                <option value="__add__">➕ Add new category…</option>
               </select>
             </div>
           </div>
@@ -400,7 +411,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
       </div>
 
       <div className="card" style={{ overflowX: "auto" }}>
-        <table className="table">
+        <table className="table table-cards">
           <thead>
             <tr><th>Date</th><th>Item</th><th>Category</th><th>Quantity</th><th>Rate</th><th>Amount</th><th>Expiry</th><th></th></tr>
           </thead>
@@ -410,14 +421,14 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
               const e = tsToDate(x.expiry);
               return (
                 <tr key={x.id}>
-                  <td className="muted">{d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
-                  <td style={{ fontWeight: 600 }}>{x.description}</td>
-                  <td className="muted">{x.category}</td>
-                  <td>{x.qty} {x.unit || ""}</td>
-                  <td className="muted">{x.ratePerUnit != null ? inr(x.ratePerUnit) + "/" + (x.unit || "u") : "—"}</td>
-                  <td style={{ fontWeight: 700, color: "var(--red)" }}>{inr(x.amount)}</td>
-                  <td className="muted">{e ? e.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>
+                  <td className="muted" data-label="Date">{d ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
+                  <td style={{ fontWeight: 600 }} data-label="" className="tc-title">{x.description}</td>
+                  <td className="muted" data-label="Category">{x.category}</td>
+                  <td data-label="Quantity">{x.qty} {x.unit || ""}</td>
+                  <td className="muted" data-label="Rate">{x.ratePerUnit != null ? inr(x.ratePerUnit) + "/" + (x.unit || "u") : "—"}</td>
+                  <td style={{ fontWeight: 700, color: "var(--red)" }} data-label="Amount">{inr(x.amount)}</td>
+                  <td className="muted" data-label="Expiry">{e ? e.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}</td>
+                  <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
                     <div className="row-actions">
                       <button className="btn-small" onClick={() => startEdit(x)}>Edit</button>
                       <button className="btn-ghost" onClick={() => remove(x)}>Delete</button>

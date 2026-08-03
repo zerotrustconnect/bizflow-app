@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { BACKUP_COLLECTIONS, SETTINGS_BACKUP, docToRow, rowToDoc } from "@/lib/backup";
+import { confirmDialog } from "@/lib/confirmDialog";
 
 const LAST_BACKUP_KEY = "bizflow-last-backup";
 const WRITE_CHUNK = 450; // Firestore batches cap at 500 writes
@@ -135,7 +136,7 @@ export default function BackupPanel() {
     const msg = overwrite
       ? `This will add ${totalNew} new record(s) and OVERWRITE ${totalExisting} existing record(s) with the backup's version. This can't be undone. Continue?`
       : `This will add ${totalNew} new record(s). ${totalExisting} record(s) already exist and will be left untouched (skipped). Continue?`;
-    if (!confirm(msg)) return;
+    if (!(await confirmDialog(msg, { title: "Import backup?", confirmText: overwrite ? "Import & overwrite" : "Import", danger: overwrite }))) return;
 
     setImporting(true);
     try {
@@ -194,6 +195,7 @@ export default function BackupPanel() {
         <div className="kiosk-overlay" onClick={() => !importing && setPreview(null)}>
           <div className="kiosk-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <p className="section-title" style={{ marginTop: 0 }}>Restore preview — {preview.fileName}</p>
+            <div style={{ overflowX: "auto" }}>
             <table className="table">
               <thead><tr><th>Sheet</th><th>New</th><th>Already exists</th></tr></thead>
               <tbody>
@@ -209,6 +211,7 @@ export default function BackupPanel() {
                 )}
               </tbody>
             </table>
+            </div>
             <div className="row" style={{ margin: "12px 0", alignItems: "center" }}>
               <input
                 type="checkbox"

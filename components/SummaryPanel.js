@@ -317,7 +317,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
       </div>
 
       <div className="summary-grid">
-        <div className="card">
+        <div className="card" style={{ overflowX: "auto" }}>
           <p className="section-title" style={{ marginTop: 0 }}>📊 Sales by category</p>
           <table className="table">
             <thead><tr><th>Category</th><th>Revenue</th></tr></thead>
@@ -348,7 +348,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
           </table>
         </div>
 
-        <div className="card">
+        <div className="card" style={{ overflowX: "auto" }}>
           <p className="section-title" style={{ marginTop: 0 }}>🏆 Item sales</p>
           <table className="table">
             <thead><tr><th>Item</th><th>Qty</th><th>Revenue</th></tr></thead>
@@ -370,7 +370,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
           </table>
         </div>
 
-        <div className="card">
+        <div className="card" style={{ overflowX: "auto" }}>
           <p className="section-title" style={{ marginTop: 0 }}>🛒 Purchases by category</p>
           <table className="table">
             <thead><tr><th>Category</th><th>Amount</th></tr></thead>
@@ -401,7 +401,7 @@ export default function SummaryPanel({ shops = [], defaultShopId, settings = {} 
           </table>
         </div>
 
-        <div className="card">
+        <div className="card" style={{ overflowX: "auto" }}>
           <p className="section-title" style={{ marginTop: 0 }}>🧾 Expenses by category</p>
           <table className="table">
             <thead><tr><th>Category</th><th>Amount</th></tr></thead>

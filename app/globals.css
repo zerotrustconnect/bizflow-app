@@ -161,6 +161,8 @@ select.input { min-width: 0; padding-right: 10px; }
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 10px;
 }
 .admin-topbar .logo { font-size: 20px; font-weight: 800; }
 .admin-topbar .logo span { color: #34d399; }
@@ -554,8 +556,11 @@ select.input { min-width: 0; padding-right: 10px; }
 /* ---------- v12: menu board — no strokes, tight packing, relevance order ---------- */
 .menu-category {
   border-bottom: none;
-  break-inside: auto;
-  -webkit-column-break-inside: auto;
+  /* Keep each category (header + its items) whole in one column — letting
+     it break (v12's old "auto") caused the header to land in one column
+     and its items to spill into the next. */
+  break-inside: avoid-column;
+  -webkit-column-break-inside: avoid;
   padding-bottom: 4px;
   margin-bottom: 20px;
 }
@@ -624,10 +629,10 @@ select.input { min-width: 0; padding-right: 10px; }
 @media (max-width: 720px) {
   .kiosk-body { flex-direction: column; }
   .kiosk-sidebar {
-    flex-direction: row; position: static; max-height: none;
-    overflow-x: auto; overflow-y: hidden; width: 100%; padding-bottom: 4px;
+    /* Every category button stays visible — wrap onto more rows instead
+       of scrolling sideways and clipping the last few options. */
+    flex-direction: row; flex-wrap: wrap; position: static; max-height: none; width: 100%;
   }
-  .kiosk-nav-btn { white-space: nowrap; }
 }
 .kiosk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .kiosk-item {
@@ -662,28 +667,81 @@ select.input { min-width: 0; padding-right: 10px; }
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .kiosk-modal {
-  background: #fff; border-radius: 16px; padding: 24px; width: 100%;
-  max-width: 460px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 16px; padding: 28px; width: 100%;
+  max-width: 500px; max-height: 90vh; overflow-y: auto;
 }
-.order-line { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); gap: 8px; }
+@media (max-width: 480px) {
+  .kiosk-overlay { padding: 10px; }
+  .kiosk-modal { padding: 18px; }
+}
+.confirm-heading { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+.order-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--line); gap: 8px; font-size: 15.5px; }
+.confirm-payment-label { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 6px; }
+.confirm-payment-chip { display: block; font-weight: 800; font-size: 15px; padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; }
+.confirm-payment-chip.cash { background: #ecfdf5; color: #15803d; }
+.confirm-payment-chip.upi { background: #eff6ff; color: #1d4ed8; }
+.confirm-payment-chip.card { background: #f5f3ff; color: #6d28d9; }
 .qr-box { text-align: center; padding: 12px; }
 .qr-box img { border: 8px solid #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
 .order-token {
   font-size: 42px; font-weight: 900; letter-spacing: 4px; color: var(--brand);
   text-align: center; margin: 6px 0;
 }
+.waiting-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.waiting-bell { font-size: 21px; }
+.waiting-title { font-weight: 800; font-size: 16.5px; color: var(--ink); }
+.waiting-count {
+  background: #f59e0b; color: #fff; font-weight: 800; font-size: 12.5px;
+  border-radius: 999px; padding: 2px 11px; min-width: 22px; text-align: center;
+}
+
+.order-stats-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px; margin-bottom: 16px;
+}
+.order-stat-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13.5px; color: #fff;
+}
+.order-stat-chip b { font-size: 16px; font-weight: 900; }
+.order-stat-chip.amber { background: #d97706; }
+.order-stat-chip.red { background: #dc2626; }
+.order-stat-chip.green { background: #16a34a; }
+
 .pending-order {
-  border: 2px solid #f59e0b; border-radius: 12px; padding: 12px 16px;
-  background: #fffbeb; margin-bottom: 10px;
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-left: 5px solid #d97706; border-radius: 12px; padding: 16px 20px;
+  background: #fff; margin-bottom: 12px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  transition: box-shadow 0.15s ease;
 }
+.pending-order:hover { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+.pending-order.pending { border-left-color: #d97706; }
+.pending-order.completed { border-left-color: #16a34a; }
+.pending-order.failed { border-left-color: #dc2626; }
+.ot-main { min-width: 0; }
+.ot-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.ot-number { font-size: 18px; font-weight: 900; color: var(--ink); letter-spacing: 0.3px; }
+.ot-items { font-size: 14px; color: #334155; margin-top: 6px; }
+.ot-item { margin-right: 4px; }
+.ot-item b { color: var(--ink); }
+.ot-side { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.ot-amount { font-weight: 800; font-size: 16px; color: var(--ink); }
+
 .order-pay-badge {
-  display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px;
-  border-radius: 999px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800; padding: 5px 12px;
+  border-radius: 999px; white-space: nowrap; border: 1px solid transparent;
 }
-.order-pay-badge.paid { background: #dcfce7; color: #166534; }
-.order-pay-badge.unpaid { background: #fef3c7; color: #92400e; }
-.order-pay-badge.counter { background: #e0e7ff; color: #3730a3; }
+.order-pay-badge .opb-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.order-pay-badge.pending { background: #d97706; color: #fff; }
+.order-pay-badge.completed { background: #16a34a; color: #fff; }
+.order-pay-badge.failed { background: #dc2626; color: #fff; }
+
+@media (max-width: 480px) {
+  .pending-order { padding: 14px 16px; }
+  .ot-number { font-size: 17px; }
+  .order-stats-row { grid-template-columns: 1fr; }
+}
 
 /* ---------- v14: Sales History tab ---------- */
 .pagination {
@@ -736,3 +794,229 @@ select.input { min-width: 0; padding-right: 10px; }
 .rank-badge.top3 { background: #fed7aa; color: #9a3412; }
 .cat-name-row { display: flex; align-items: center; }
 .cat-pct { color: var(--muted); font-size: 12px; font-weight: 600; }
+
+/* ---------- v16: app-wide responsive / mobile pass ---------- */
+
+/* Admin nav: every tab stays fully visible on a phone — wrap onto as many
+   rows as needed instead of hiding tabs behind a horizontal scroll. */
+@media (max-width: 760px) {
+  .tabs { margin: 14px 0; }
+  .tab { padding: 8px 14px; font-size: 13px; }
+}
+
+@media (max-width: 720px) {
+  .container { padding: 16px; }
+  .card { padding: 15px; }
+  .section-title { font-size: 15.5px; margin: 18px 0 10px; }
+
+  .admin-topbar { padding: 12px 16px; }
+  .admin-topbar .logo { font-size: 16px; }
+
+  /* Public menu board: built for a big screen — shrink it down for a phone. */
+  .menu-screen { padding: 18px 16px 40px; }
+  .menu-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 12px; margin-bottom: 18px; }
+  .menu-title { font-size: 28px; }
+  .menu-date { font-size: 14px; }
+  .menu-grid { columns: 1; column-gap: 0; }
+  .menu-item { font-size: 17px; }
+  .menu-category h2 { font-size: 18px; }
+  .self-order-btn { font-size: 15px; padding: 10px 18px; }
+
+  .login-card { padding: 24px; }
+
+  /* Dense tables scroll horizontally rather than squeezing columns unreadably thin. */
+  .table { font-size: 13px; }
+  .table th, .table td { padding: 9px 8px; }
+
+  .cart-total { font-size: 19px; }
+  .stat .v { font-size: 22px; }
+  .stat-hero { padding: 18px 18px; }
+  .stat-hero .hero-amount { font-size: 29px; }
+  .stat-hero .hero-emoji { font-size: 32px; }
+
+  .kiosk-title { font-size: 20px; }
+  .kiosk-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .pos-items { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .order-token { font-size: 32px; letter-spacing: 2px; }
+  .day-chips .chip { padding: 7px 12px; font-size: 14px; }
+  .filter-bar { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+}
+
+@media (max-width: 460px) {
+  .menu-title { font-size: 23px; }
+  .kiosk-grid { grid-template-columns: repeat(2, 1fr); }
+  .pos-items { grid-template-columns: repeat(2, 1fr); }
+  .stat-hero { flex-direction: column; align-items: flex-start; }
+  .btn { padding: 10px 16px; font-size: 14px; }
+  .cart-bar { padding: 12px 14px; flex-wrap: wrap; }
+}
+
+/* ---------- v17: self-order checkout — bigger, friendlier, clearer ---------- */
+.checkout-card {
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 32px;
+}
+.checkout-heading { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+.checkout-sub { color: var(--muted); font-size: 14.5px; margin-bottom: 18px; }
+.pay-heading { font-size: 16px; font-weight: 800; color: var(--ink); margin: 20px 0 10px; }
+.pay-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.pay-option {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; text-align: left;
+  border: 2px solid var(--line); background: #fff; border-radius: 12px;
+  padding: 14px 16px;
+}
+.pay-option:hover { border-color: #cbd5e1; }
+.po-icon { font-size: 26px; flex-shrink: 0; }
+.po-text { display: flex; flex-direction: column; gap: 2px; }
+.po-title { font-weight: 800; font-size: 15.5px; color: var(--ink); }
+.po-sub { font-size: 13px; color: var(--muted); }
+.pay-option.cash.active { border-color: var(--green); background: #f0fdf4; }
+.pay-option.cash.active .po-title { color: #15803d; }
+.pay-option.upi.active { border-color: #2563eb; background: #eff6ff; }
+.pay-option.upi.active .po-title { color: #1d4ed8; }
+.pay-option.card.active { border-color: #7c3aed; background: #f5f3ff; }
+.pay-option.card.active .po-title { color: #6d28d9; }
+.checkout-submit {
+  width: 100%;
+  font-size: 17px;
+  padding: 16px;
+  margin-top: 4px;
+  border-radius: 10px;
+}
+.checkout-back {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin-top: 14px;
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .checkout-card { padding: 22px 18px; margin: 12px auto; }
+  .checkout-heading { font-size: 20px; }
+  .pay-option { padding: 12px 14px; gap: 10px; }
+  .po-icon { font-size: 22px; }
+  .po-title { font-size: 14.5px; }
+}
+
+/* ---------- v18: order-placed & confirm screens — bigger, friendlier ---------- */
+.success-card { max-width: 480px; margin: 40px auto; padding: 34px 30px; text-align: center; }
+.success-icon { font-size: 56px; margin-bottom: 4px; }
+.success-heading { font-size: 25px; font-weight: 800; margin: 4px 0 12px; }
+.success-sub { color: var(--muted); font-size: 14.5px; margin-bottom: 2px; }
+.success-total { font-weight: 800; font-size: 20px; margin: 6px 0 20px; }
+
+.next-steps { border-radius: 14px; padding: 20px 22px; text-align: left; margin-top: 4px; }
+.next-steps .ns-title { font-weight: 800; font-size: 17.5px; margin-bottom: 8px; }
+.next-steps .ns-body { font-size: 15px; line-height: 1.55; }
+.next-steps.ns-paid { background: #f0fdf4; border: 2px solid #86efac; }
+.next-steps.ns-paid .ns-title { color: #15803d; }
+.next-steps.ns-upi { background: #eff6ff; border: 2px solid #93c5fd; text-align: center; }
+.next-steps.ns-upi .ns-title { color: #1d4ed8; }
+.next-steps.ns-upi .ns-body { text-align: center; }
+.next-steps.ns-counter { background: #fffbeb; border: 2px solid #fcd34d; }
+.next-steps.ns-counter .ns-title { color: #92400e; }
+
+.link-btn:disabled { opacity: 0.5; cursor: not-allowed; text-decoration: none; }
+
+@media (max-width: 480px) {
+  .success-card { padding: 24px 18px; margin: 16px auto; }
+  .success-icon { font-size: 44px; }
+  .success-heading { font-size: 21px; }
+  .order-token { font-size: 30px; }
+}
+
+/* ---------- v19: Expenses — OpEx / CapEx / All sub-tabs ---------- */
+.subtabs {
+  display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap;
+  background: #f1f5f9; padding: 6px; border-radius: 12px; width: fit-content;
+}
+.subtab {
+  background: transparent; border: none; border-radius: 9px;
+  padding: 9px 18px; font-weight: 700; font-size: 13.5px; color: var(--muted);
+}
+.subtab:hover { color: var(--ink); }
+.subtab.active { background: #fff; color: var(--brand); box-shadow: 0 1px 3px rgba(15,23,42,0.12); }
+
+.cat-breakdown-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.cat-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
+.cat-breakdown-label { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+
+@media (max-width: 720px) {
+  .subtabs { width: 100%; }
+  .subtab { padding: 8px 14px; font-size: 13px; }
+}
+
+/* ---------- v20: app-wide confirm dialog (replaces native confirm()) ---------- */
+.confirm-modal {
+  background: #fff; border-radius: 16px; padding: 26px 28px; width: 100%;
+  max-width: 400px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+.confirm-modal-title { font-size: 17px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
+.confirm-modal-msg { font-size: 14.5px; color: #334155; line-height: 1.5; margin-bottom: 22px; }
+.confirm-modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.btn-danger { background: var(--red); }
+.btn-danger:hover { background: #b91c1c; }
+@media (max-width: 480px) {
+  .confirm-modal { padding: 22px 20px; }
+  .confirm-modal-actions { flex-direction: column-reverse; }
+  .confirm-modal-actions button { width: 100%; }
+}
+
+/* Category manager — small "Manage" link opens add+edit+delete inside a confirm-modal */
+.cat-add-row { display: flex; gap: 8px; margin-bottom: 18px; }
+.cat-add-row .input { flex: 1; }
+.cat-add-row .btn-small { flex-shrink: 0; }
+
+.cat-manage-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 280px; overflow-y: auto; margin-bottom: 4px;
+}
+.cat-manage-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 9px 14px; background: #f8fafc; border: 1px solid var(--line); border-radius: 9px;
+  font-weight: 600; font-size: 14px;
+}
+.cat-manage-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-manage-row .input { padding: 6px 10px; font-size: 13.5px; }
+
+@media (max-width: 480px) {
+  .cat-add-row { flex-direction: column; }
+}
+
+/* ---------- v21: "card" tables — action buttons (Edit/Delete…) never get
+   clipped off the edge of a phone screen; each row becomes a small card
+   instead of relying on horizontal scroll. Opt in with .table-cards
+   alongside .table, and add data-label="<Header>" to every <td> so its
+   label can show inline (see SalesHistoryPanel.js etc. for the pattern). ---------- */
+@media (max-width: 680px) {
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards tr {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 10px; background: #fff;
+  }
+  .table-cards tr:last-child { margin-bottom: 0; }
+  .table-cards td {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding: 6px 0; border: none; white-space: normal; text-align: right;
+  }
+  .table-cards td::before {
+    content: attr(data-label);
+    font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); text-align: left; flex-shrink: 0; padding-top: 1px;
+  }
+  .table-cards td:not([data-label])::before,
+  .table-cards td[data-label=""]::before { content: none; }
+  .table-cards td[data-label=""] { justify-content: flex-start; text-align: left; }
+  .table-cards td.tc-actions {
+    justify-content: flex-end; padding-top: 10px; margin-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .table-cards td.tc-actions .row-actions { width: 100%; justify-content: flex-end; }
+  /* Section-header rows (e.g. menu category dividers) shouldn't look like item cards. */
+  .table-cards tr:has(> .cat-row) {
+    border: none; background: transparent; padding: 0; margin-bottom: 6px;
+  }
+}
