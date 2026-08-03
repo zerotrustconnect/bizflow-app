@@ -172,13 +172,38 @@ select.input { min-width: 0; padding-right: 10px; }
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  row-gap: 10px;
-  padding: 14px 24px;
+  row-gap: 12px;
+  padding: 16px 24px;
   max-width: 1160px;
   margin: 0 auto;
 }
-.admin-topbar .logo { font-size: 20px; font-weight: 800; }
+.admin-brand-group { gap: 16px; }
+.admin-actions-group { gap: 14px; }
+.admin-topbar .logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 20px; font-weight: 800; letter-spacing: -0.2px;
+}
 .admin-topbar .logo span { color: #34d399; }
+.logo-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 9px; font-size: 15px;
+  background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.25);
+}
+.topbar-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.14); }
+.topbar-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #cbd5e1; font-size: 13.5px; font-weight: 600;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.topbar-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+.btn-topbar-signout {
+  background: #fff; color: #0f172a; border: none; border-radius: 999px;
+  padding: 9px 18px; font-weight: 700; font-size: 13.5px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.btn-topbar-signout:hover { background: #e2e8f0; }
+.btn-topbar-signout:active { transform: scale(0.97); }
 
 .admin-tabs-band {
   background: #F4F5F7;
@@ -361,19 +386,25 @@ select.input { min-width: 0; padding-right: 10px; }
   background: #1e293b;
   color: #fff;
   border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: 999px;
+  padding: 8px 14px;
   font-weight: 600;
+  font-size: 13.5px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.shop-select:hover { border-color: #475569; }
+.shop-select:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2); }
 .role-chip {
   background: #334155;
   color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 999px;
-  padding: 3px 12px;
+  padding: 5px 13px;
   font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.2px;
 }
-.role-chip.owner { background: #065f46; color: #a7f3d0; }
+.role-chip.owner { background: #065f46; color: #a7f3d0; border-color: rgba(167, 243, 208, 0.25); }
 .menu-qty { color: #8fa3c0; font-size: 0.75em; min-width: 70px; text-align: right; margin-left: 10px; white-space: nowrap; }
 .menu-cols {
   display: flex;

@@ -121,28 +121,32 @@ export default function AdminPage() {
       <div className="admin-header-sticky">
         <div className="admin-topbar">
           <div className="admin-topbar-top">
-            <div className="row">
-              <div className="logo">Juice &amp; <span>Chaat</span> Junction</div>
+            <div className="row admin-brand-group">
+              <div className="logo">
+                <span className="logo-mark">🧃</span>
+                Juice &amp; <span>Chaat</span> Junction
+              </div>
+              <span className="topbar-divider" />
               <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
-                {isSuper ? "Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
+                {isSuper ? "👑 Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
               </span>
               {shops.length > 0 && (
                 <select className="shop-select" value={shopId || ""} onChange={(e) => pickShop(e.target.value)}>
                   {shops.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+                    <option key={s.id} value={s.id}>📍 {s.name}</option>
                   ))}
                 </select>
               )}
             </div>
-            <div className="row">
+            <div className="row admin-actions-group">
               <Link
                 href={shopId ? "/?shop=" + shopId : "/"}
                 target="_blank"
-                style={{ color: "#94a3b8", fontSize: 14 }}
+                className="topbar-link"
               >
                 View menu screen ↗
               </Link>
-              <button className="btn-small" onClick={() => signOut(auth)}>Sign out</button>
+              <button className="btn-topbar-signout" onClick={() => signOut(auth)}>Sign out</button>
             </div>
           </div>
 
