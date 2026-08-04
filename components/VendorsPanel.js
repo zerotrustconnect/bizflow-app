@@ -159,62 +159,52 @@ function VendorFormModal({ vendor, shopId, onClose }) {
   );
 }
 
-function VendorCard({ vendor, purchaseSummary, onEdit, onDelete }) {
+function VendorRow({ vendor, purchaseSummary, onEdit, onDelete }) {
   return (
-    <div className="card vendor-card">
-      <div className="vendor-card-head">
-        <div>
-          <p className="vendor-name">{vendor.name}</p>
-          {vendor.contactPerson && <p className="muted" style={{ margin: 0 }}>{vendor.contactPerson}</p>}
-        </div>
-        <Stars value={vendor.rating} />
-      </div>
-
-      {vendor.productsSupplied?.length > 0 && (
-        <div className="vendor-chips">
-          {vendor.productsSupplied.map((p) => (
-            <span className="pim-chip" key={p}>{p}</span>
-          ))}
-        </div>
-      )}
-
-      <div className="vendor-stat-row">
-        <div>
-          <span className="shop-detail-label">Outstanding</span>
-          <p className={"vendor-stat-value" + ((vendor.outstandingAmount || 0) > 0 ? " red" : "")}>
-            {inr(vendor.outstandingAmount || 0)}
-          </p>
-        </div>
-        <div>
-          <span className="shop-detail-label">Credit Period</span>
-          <p className="vendor-stat-value">{vendor.creditPeriodDays != null ? vendor.creditPeriodDays + " days" : "—"}</p>
-        </div>
-        <div>
-          <span className="shop-detail-label">Purchase History</span>
-          <p className="vendor-stat-value">
-            {purchaseSummary.count > 0 ? `${purchaseSummary.count} · ${inr(purchaseSummary.total)}` : "No purchases yet"}
-          </p>
-        </div>
-      </div>
-
-      {vendor.address && <p className="muted" style={{ marginTop: 8 }}>📍 {vendor.address}</p>}
-      {vendor.remarks && <p className="muted" style={{ marginTop: 4 }}>📝 {vendor.remarks}</p>}
-
-      <div className="contact-btn-row" style={{ marginTop: 12 }}>
-        {vendor.mobile && <a className="contact-btn" href={`tel:${vendor.mobile}`}><span>📞</span> Call</a>}
-        {vendor.whatsapp && (
-          <a className="contact-btn" href={`https://wa.me/${vendor.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
-            <span>💬</span> WhatsApp
-          </a>
+    <tr>
+      <td data-label="" className="tc-title">
+        <p className="vendor-name" style={{ fontSize: 14.5 }}>{vendor.name}</p>
+        {vendor.contactPerson && <p className="muted" style={{ margin: 0 }}>{vendor.contactPerson}</p>}
+        {vendor.productsSupplied?.length > 0 && (
+          <div className="vendor-chips" style={{ marginTop: 6, marginBottom: 0 }}>
+            {vendor.productsSupplied.map((p) => (
+              <span className="pim-chip" key={p}>{p}</span>
+            ))}
+          </div>
         )}
-        {vendor.email && <a className="contact-btn" href={`mailto:${vendor.email}`}><span>📧</span> Email</a>}
-      </div>
-
-      <div className="row-actions" style={{ marginTop: 12 }}>
-        <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
-        <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
-      </div>
-    </div>
+      </td>
+      <td data-label="Rating"><Stars value={vendor.rating} /></td>
+      <td data-label="Contact">
+        <div className="contact-btn-row">
+          {vendor.mobile && <a className="contact-btn" href={`tel:${vendor.mobile}`}><span>📞</span> Call</a>}
+          {vendor.whatsapp && (
+            <a className="contact-btn" href={`https://wa.me/${vendor.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
+              <span>💬</span> WhatsApp
+            </a>
+          )}
+          {vendor.email && <a className="contact-btn" href={`mailto:${vendor.email}`}><span>📧</span> Email</a>}
+        </div>
+      </td>
+      <td data-label="Outstanding">
+        <span className={(vendor.outstandingAmount || 0) > 0 ? "vendor-stat-value red" : undefined}>
+          {inr(vendor.outstandingAmount || 0)}
+        </span>
+      </td>
+      <td data-label="Credit period">{vendor.creditPeriodDays != null ? vendor.creditPeriodDays + " days" : "—"}</td>
+      <td data-label="Purchase history">
+        {purchaseSummary.count > 0 ? `${purchaseSummary.count} · ${inr(purchaseSummary.total)}` : "No purchases yet"}
+      </td>
+      <td data-label="Address">
+        {vendor.address || "—"}
+        {vendor.remarks && <p className="muted" style={{ margin: "4px 0 0" }}>📝 {vendor.remarks}</p>}
+      </td>
+      <td className="tc-actions" data-label="">
+        <div className="row-actions">
+          <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
+          <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -281,17 +271,29 @@ export default function VendorsPanel({ shopId, defaultShopId }) {
         </div>
       )}
 
-      <div className="vendor-grid">
-        {shown.map((v) => (
-          <VendorCard
-            key={v.id}
-            vendor={v}
-            purchaseSummary={purchaseSummaryFor(v.id)}
-            onEdit={() => { setEditingVendor(v); setShowForm(true); }}
-            onDelete={() => removeVendor(v)}
-          />
-        ))}
-      </div>
+      {shown.length > 0 && (
+        <div className="card" style={{ overflowX: "auto" }}>
+          <table className="table table-cards">
+            <thead>
+              <tr>
+                <th>Vendor</th><th>Rating</th><th>Contact</th><th>Outstanding</th>
+                <th>Credit period</th><th>Purchase history</th><th>Address</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((v) => (
+                <VendorRow
+                  key={v.id}
+                  vendor={v}
+                  purchaseSummary={purchaseSummaryFor(v.id)}
+                  onEdit={() => { setEditingVendor(v); setShowForm(true); }}
+                  onDelete={() => removeVendor(v)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {showForm && (
         <VendorFormModal vendor={editingVendor} shopId={shopId} onClose={() => setShowForm(false)} />

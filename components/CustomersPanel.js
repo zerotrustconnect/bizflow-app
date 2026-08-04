@@ -120,40 +120,39 @@ function CustomerFormModal({ customer, shopId, onClose }) {
   );
 }
 
-function CustomerCard({ customer, onEdit, onDelete }) {
+function CustomerRow({ customer, onEdit, onDelete }) {
   return (
-    <div className="card vendor-card">
-      <div className="vendor-card-head">
-        <p className="vendor-name">{customer.name}</p>
-      </div>
-
-      {(customer.outstandingAmount || 0) > 0 && (
-        <div className="vendor-stat-row" style={{ gridTemplateColumns: "1fr" }}>
-          <div>
-            <span className="shop-detail-label">Outstanding</span>
-            <p className="vendor-stat-value red">{inr(customer.outstandingAmount)}</p>
-          </div>
+    <tr>
+      <td data-label="" className="tc-title">
+        <p className="vendor-name" style={{ fontSize: 14.5 }}>{customer.name}</p>
+      </td>
+      <td data-label="Contact">
+        <div className="contact-btn-row">
+          {customer.mobile && <a className="contact-btn" href={`tel:${customer.mobile}`}><span>📞</span> Call</a>}
+          {customer.whatsapp && (
+            <a className="contact-btn" href={`https://wa.me/${customer.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
+              <span>💬</span> WhatsApp
+            </a>
+          )}
+          {customer.email && <a className="contact-btn" href={`mailto:${customer.email}`}><span>📧</span> Email</a>}
         </div>
-      )}
-
-      {customer.address && <p className="muted" style={{ marginTop: 8 }}>📍 {customer.address}</p>}
-      {customer.remarks && <p className="muted" style={{ marginTop: 4 }}>📝 {customer.remarks}</p>}
-
-      <div className="contact-btn-row" style={{ marginTop: 12 }}>
-        {customer.mobile && <a className="contact-btn" href={`tel:${customer.mobile}`}><span>📞</span> Call</a>}
-        {customer.whatsapp && (
-          <a className="contact-btn" href={`https://wa.me/${customer.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
-            <span>💬</span> WhatsApp
-          </a>
-        )}
-        {customer.email && <a className="contact-btn" href={`mailto:${customer.email}`}><span>📧</span> Email</a>}
-      </div>
-
-      <div className="row-actions" style={{ marginTop: 12 }}>
-        <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
-        <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
-      </div>
-    </div>
+      </td>
+      <td data-label="Outstanding">
+        <span className={(customer.outstandingAmount || 0) > 0 ? "vendor-stat-value red" : undefined}>
+          {inr(customer.outstandingAmount || 0)}
+        </span>
+      </td>
+      <td data-label="Address">
+        {customer.address || "—"}
+        {customer.remarks && <p className="muted" style={{ margin: "4px 0 0" }}>📝 {customer.remarks}</p>}
+      </td>
+      <td className="tc-actions" data-label="">
+        <div className="row-actions">
+          <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
+          <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -207,16 +206,25 @@ export default function CustomersPanel({ shopId, defaultShopId }) {
         </div>
       )}
 
-      <div className="vendor-grid">
-        {shown.map((c) => (
-          <CustomerCard
-            key={c.id}
-            customer={c}
-            onEdit={() => { setEditingCustomer(c); setShowForm(true); }}
-            onDelete={() => removeCustomer(c)}
-          />
-        ))}
-      </div>
+      {shown.length > 0 && (
+        <div className="card" style={{ overflowX: "auto" }}>
+          <table className="table table-cards">
+            <thead>
+              <tr><th>Customer</th><th>Contact</th><th>Outstanding</th><th>Address</th><th></th></tr>
+            </thead>
+            <tbody>
+              {shown.map((c) => (
+                <CustomerRow
+                  key={c.id}
+                  customer={c}
+                  onEdit={() => { setEditingCustomer(c); setShowForm(true); }}
+                  onDelete={() => removeCustomer(c)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {showForm && (
         <CustomerFormModal customer={editingCustomer} shopId={shopId} onClose={() => setShowForm(false)} />

@@ -1687,31 +1687,16 @@ select.input { min-width: 0; padding-right: 10px; }
 .shop-hours-closed { padding: 0; gap: 6px; flex: 0 0 auto; }
 .shop-hours-row .input { width: auto; flex: 0 0 auto; padding: 7px 10px; }
 
-/* Vendors / Customers — cards fill the available row and wrap into as
-   many columns as fit (each at least 320px), so wide screens show
-   several contacts side by side instead of one long single-file list;
-   narrow screens naturally fall back to one column per row. */
-.vendor-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 10px;
-  align-items: start;
-}
-.vendor-card { padding: 16px 20px; }
-.vendor-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-.vendor-name { font-size: 17px; font-weight: 800; margin: 0; }
+/* Vendors / Customers — now a .table.table-cards list (see VendorsPanel.js
+   / CustomersPanel.js), matching Menu Items' table with column headers.
+   These few classes are still used inside table cells: vendor name, star
+   rating and the outstanding-amount highlight. */
+.vendor-name { font-size: 14.5px; font-weight: 800; margin: 0; }
 .vendor-stars { letter-spacing: 1px; font-size: 15px; color: var(--line); flex-shrink: 0; }
 .vendor-stars .on { color: #f59e0b; }
-.vendor-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.vendor-stat-row {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-}
-.vendor-stat-value { font-size: 14.5px; font-weight: 800; margin: 4px 0 0; }
+.vendor-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vendor-stat-value { font-size: 14.5px; font-weight: 800; }
 .vendor-stat-value.red { color: var(--red); }
-@media (max-width: 480px) {
-  .vendor-stat-row { grid-template-columns: 1fr 1fr; row-gap: 12px; }
-}
 
 /* ---------- v25: out-of-stock items stay visible (not hidden) in New Sale ---------- */
 .pos-item-oos { opacity: 0.5; cursor: not-allowed; }
