@@ -1466,108 +1466,65 @@ select.input { min-width: 0; padding-right: 10px; }
   .pim-unit-select { width: 100%; }
 }
 
-/* ---------- v18: prominent post-sale feedback (everyday toast + milestone celebration) ---------- */
-@keyframes sale-toast-slide {
-  from { opacity: 0; transform: translateY(-100%); }
+/* ---------- v18: prominent post-sale feedback (in-card, not page-level) ---------- */
+/* Both messages live inside the "Current order" card, right under the
+   Record sale button — not a fixed page-level banner or a full-screen
+   modal — so the confirmation appears exactly where the person is already
+   looking, without covering the rest of the screen. */
+@keyframes sale-feedback-in {
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes sale-overlay-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes sale-celebration-in {
-  from { opacity: 0; transform: scale(0.92); }
-  to { opacity: 1; transform: scale(1); }
-}
 
-/* Everyday sale confirmation — a full-width green banner pinned to the top
-   of the screen, not a small line of text easy to miss while ringing up
-   the next sale. Stays up for a full minute (auto-dismissed) or can be
-   closed early. */
-.sale-toast {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 200;
-  width: 100%;
+/* Everyday sale confirmation. */
+.sale-feedback {
+  margin-top: 14px;
   background: #28a745;
   color: #fff;
-  padding: 16px 20px 12px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 22px rgba(40, 167, 69, 0.65), 0 4px 16px rgba(0, 0, 0, 0.25);
-  animation: sale-toast-slide 0.3s ease;
+  border-radius: 12px;
+  padding: 14px 16px 10px;
+  box-shadow: 0 0 18px rgba(40, 167, 69, 0.5);
+  animation: sale-feedback-in 0.25s ease;
 }
-.sale-toast-head { display: flex; align-items: flex-start; gap: 14px; max-width: 640px; margin: 0 auto; }
-.sale-toast-msg { flex: 1; font-size: 18px; font-weight: 800; line-height: 1.32; }
-.sale-toast-emoji { font-size: 20px; margin-right: 2px; }
-.sale-toast-close {
+.sale-feedback-head { display: flex; align-items: flex-start; gap: 12px; }
+.sale-feedback-msg { flex: 1; font-size: 18px; font-weight: 800; line-height: 1.32; }
+.sale-feedback-emoji { font-size: 20px; margin-right: 2px; }
+.sale-feedback-close {
   flex-shrink: 0;
-  width: 28px; height: 28px;
+  width: 26px; height: 26px;
   border-radius: 999px;
   border: none;
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
 }
-.sale-toast-close:hover { background: rgba(255, 255, 255, 0.36); }
-.sale-toast-timer {
-  max-width: 640px; margin: 8px auto 0;
-  font-size: 14px; color: rgba(255, 255, 255, 0.88);
-}
+.sale-feedback-close:hover { background: rgba(255, 255, 255, 0.36); }
+.sale-feedback-timer { margin: 8px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
 
-/* ₹1,000 milestone celebration — a bigger, blocking modal for the moments
-   that deserve more than a toast. Also auto-closes after a minute, or via
-   the button, so it never traps someone mid-sale. */
-.milestone-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: rgba(13, 21, 33, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: sale-overlay-fade 0.15s ease;
-}
-.milestone-card {
-  width: 100%;
-  max-width: 380px;
-  background: #fff;
-  border-radius: 20px;
-  padding: 32px 26px 26px;
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
-  animation: sale-celebration-in 0.2s ease;
-}
-.milestone-emoji-row { font-size: 30px; margin-bottom: 8px; }
-.milestone-heading { font-size: 27px; font-weight: 900; color: var(--green); letter-spacing: 0.5px; margin: 0; }
-.milestone-amount { font-size: 21px; font-weight: 800; color: var(--ink); margin: 12px 0 0; }
-.milestone-amount b { color: var(--green); }
-.milestone-sub { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
-.milestone-btn {
-  width: 100%;
-  margin-top: 22px;
-  background: var(--green);
+/* ₹1,000 milestone celebration — same in-card placement, a bit bigger and
+   more festive since it's a rarer moment. */
+.milestone-feedback {
+  position: relative;
+  margin-top: 14px;
+  background: #28a745;
   color: #fff;
-  border: none;
-  border-radius: 10px;
-  padding: 14px;
-  font-weight: 800;
-  font-size: 16px;
-  cursor: pointer;
+  border-radius: 14px;
+  padding: 22px 20px 16px;
+  text-align: center;
+  box-shadow: 0 0 22px rgba(40, 167, 69, 0.55);
+  animation: sale-feedback-in 0.25s ease;
 }
-.milestone-btn:hover { background: #15803d; }
-.milestone-timer { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.milestone-feedback-close { position: absolute; top: 12px; right: 12px; }
+.milestone-emoji-row { font-size: 26px; margin-bottom: 6px; }
+.milestone-heading { font-size: 23px; font-weight: 900; color: #fff; letter-spacing: 0.5px; margin: 0; }
+.milestone-amount { font-size: 18px; font-weight: 800; color: #fff; margin: 10px 0 0; }
+.milestone-amount b { color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.5); }
+.milestone-sub { font-size: 14px; color: rgba(255, 255, 255, 0.9); margin: 8px 0 0; }
+.milestone-timer { margin: 10px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.8); }
 
 @media (max-width: 480px) {
-  /* Full width and compact — a tall banner would sit over the Record sale
-     button/form on small screens instead of just confirming above it. */
-  .sale-toast { padding: 12px 14px 10px; }
-  .sale-toast-msg { font-size: 16px; }
-  .sale-toast-timer { font-size: 12.5px; }
-  .milestone-card { padding: 26px 20px 22px; }
-  .milestone-heading { font-size: 24px; }
+  .sale-feedback-msg { font-size: 16px; }
+  .milestone-heading { font-size: 20px; }
 }

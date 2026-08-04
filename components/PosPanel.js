@@ -309,37 +309,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
 
   return (
     <div>
-      {saved && (
-        <div className="sale-toast" role="status">
-          <div className="sale-toast-head">
-            <p className="sale-toast-msg">
-              <span className="sale-toast-emoji">{saved.emoji}</span> {saved.message}
-            </p>
-            <button type="button" className="sale-toast-close" aria-label="Dismiss" onClick={dismissSaved}>
-              ✕
-            </button>
-          </div>
-          <p className="sale-toast-timer">This message will disappear in 60 seconds</p>
-        </div>
-      )}
-
-      {celebration && (
-        <div className="milestone-overlay" role="dialog" aria-modal="true">
-          <div className="milestone-card">
-            <div className="milestone-emoji-row">🎉 🥳 🎉</div>
-            <h2 className="milestone-heading">AMAZING!</h2>
-            <p className="milestone-amount">
-              Today's sales reached <b>{inr(celebration)}</b>! 🔥
-            </p>
-            <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
-            <button type="button" className="milestone-btn" onClick={dismissCelebration}>
-              Continue Selling
-            </button>
-            <p className="milestone-timer">This will close automatically in 60 seconds</p>
-          </div>
-        </div>
-      )}
-
       {myPending.length > 0 && (
         <div style={{ marginBottom: 20 }}>
           <div className="waiting-banner">
@@ -528,6 +497,40 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           <button className="btn" style={{ width: "100%" }} disabled={busy || lines.length === 0} onClick={recordSale}>
             {busy ? "Saving…" : editId ? "✓ Update sale (" + payment + ")" : "✓ Record sale (" + payment + ")"}
           </button>
+
+          {saved && (
+            <div className="sale-feedback" role="status">
+              <div className="sale-feedback-head">
+                <p className="sale-feedback-msg">
+                  <span className="sale-feedback-emoji">{saved.emoji}</span> {saved.message}
+                </p>
+                <button type="button" className="sale-feedback-close" aria-label="Dismiss" onClick={dismissSaved}>
+                  ✕
+                </button>
+              </div>
+              <p className="sale-feedback-timer">This message will disappear in 60 seconds</p>
+            </div>
+          )}
+
+          {celebration && (
+            <div className="milestone-feedback" role="status">
+              <button
+                type="button"
+                className="sale-feedback-close milestone-feedback-close"
+                aria-label="Dismiss"
+                onClick={dismissCelebration}
+              >
+                ✕
+              </button>
+              <div className="milestone-emoji-row">🎉 🥳 🎉</div>
+              <h2 className="milestone-heading">AMAZING!</h2>
+              <p className="milestone-amount">
+                Today's sales reached <b>{inr(celebration)}</b>! 🔥
+              </p>
+              <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
+              <p className="milestone-timer">This message will disappear in 60 seconds</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
