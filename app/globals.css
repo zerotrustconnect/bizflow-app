@@ -20,6 +20,15 @@ body {
   line-height: 1.45;
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
+  /* The Summary tab streams in several Firestore listeners (sales,
+     expenses, purchases, inventory, KPIs, charts) that each change page
+     height as they resolve, more so than any other tab. Chrome's scroll
+     anchoring feature reacts to that kind of layout shift by silently
+     re-adjusting the scroll position to "preserve" what was on screen —
+     which can visually look exactly like the sticky header "scrolled
+     away", even though it never actually un-stuck. Disabling it removes
+     that class of bug app-wide. */
+  overflow-anchor: none;
 }
 
 h1, h2, h3 { line-height: 1.25; }
@@ -257,18 +266,22 @@ select.input { min-width: 0; padding-right: 10px; }
      scrolls away normally, so the pinned area stays to just the badge
      strip instead of permanently covering a third of a phone screen. */
 .admin-header-sticky {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
   z-index: 42;
+  overflow-anchor: none;
 }
 .admin-topbar-secondary {
   position: static;
 }
 @media (min-width: 1025px) {
   .admin-topbar-secondary {
+    position: -webkit-sticky;
     position: sticky;
     top: 60px; /* matches .admin-topbar-brand-row's min-height below */
     z-index: 41;
+    overflow-anchor: none;
   }
 }
 .admin-topbar {
