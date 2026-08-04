@@ -1123,6 +1123,8 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .dash-kpis-primary { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 10px; }
 .dash-kpi { position: relative; padding-top: 18px; }
+.dash-kpis-primary .dash-kpi-value { font-size: 42px; margin-top: 18px; letter-spacing: -0.8px; }
+.dash-kpis-primary .dash-kpi-sub { font-size: 13.5px; margin-top: 8px; }
 
 .dash-kpis-sm { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 0; }
 .dash-kpi-sm { position: relative; padding: 14px 16px; }
@@ -1195,6 +1197,7 @@ select.input { min-width: 0; padding-right: 10px; }
 @media (max-width: 720px) {
   .dash-greeting { font-size: 21px; }
   .dash-kpi-value { font-size: 22px; }
+  .dash-kpis-primary .dash-kpi-value { font-size: 30px; }
   .dash-header { gap: 12px; }
   .dash-header-actions { width: 100%; }
   .dash-select { flex: 1; min-width: 0; }
