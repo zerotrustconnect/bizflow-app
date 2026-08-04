@@ -1,6 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+// Matches the button's actual rendered font (.searchable-select-btn in
+// globals.css) — used to measure label widths in pixels so the closed
+// button can be sized precisely, instead of a rough "ch" unit guess that
+// drifts when a wrapper class sets a different font-size than the button.
+const BTN_FONT = '600 15px "Segoe UI", system-ui, -apple-system, sans-serif';
+let measureCtx = null;
+function measureTextWidth(text) {
+  if (typeof document === "undefined") return text.length * 9; // SSR fallback
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+  measureCtx.font = BTN_FONT;
+  return measureCtx.measureText(text).width;
+}
 
 // A tablet-friendly searchable dropdown — behaves like a native <select>
 // but shows a filter box once opened, so a list of dozens of items stays
@@ -30,11 +43,18 @@ export default function SearchableSelect({
 
   const selected = norm.find((o) => o.value === value);
 
-  // Size the closed button to fit the longest option in the list, so the
-  // currently-selected label is never cut off — instead of a fixed width
-  // that truncates whichever value happens to be longest.
-  const longest = norm.reduce((m, o) => Math.max(m, (o.label || "").length), (placeholder || "").length);
-  const autoWidth = longest ? { minWidth: `calc(${longest}ch + 50px)` } : undefined;
+  // Size the closed button to fit the longest option in the list — pixel-
+  // measured, not estimated — so the button starts at (and stays at) its
+  // maximum width and never truncates whichever value ends up selected.
+  const labelsKey = norm.map((o) => o.label).join("") + "" + (placeholder || "");
+  const maxLabelWidth = useMemo(() => {
+    const labels = norm.map((o) => o.label || "");
+    if (placeholder) labels.push(placeholder);
+    return labels.reduce((m, l) => Math.max(m, measureTextWidth(l)), 0);
+  }, [labelsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // +50px covers the button's horizontal padding (13px*2) + chevron + gap,
+  // plus a small safety margin so measurement rounding never clips a glyph.
+  const autoWidth = maxLabelWidth ? { minWidth: Math.ceil(maxLabelWidth) + 54 + "px" } : undefined;
 
   useEffect(() => {
     if (!open) return;
