@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
 import { matchShop, sortForMenuBoard } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
+import { openNowInfo } from "@/lib/hours";
 
 // Small pill toggle shown on both views — kept as one shared bit of JSX so
 // the two view renders can't drift out of sync.
@@ -34,13 +35,19 @@ function ViewToggle({ view, setView }) {
 // Single header template shared, unchanged, by both views — the board view's
 // original markup, reused as-is for the grid view too, so the two can never
 // visually drift apart again.
-function MenuHeader({ shopLogo, shopName, view, pickView, selectedShop, now }) {
+function MenuHeader({ shopLogo, shopName, shopHours, view, pickView, selectedShop, now }) {
+  const hoursInfo = shopHours ? openNowInfo(shopHours) : null;
   return (
     <div className="menu-header-sticky">
       <div className="menu-header">
-        <div className="menu-title" style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          {shopLogo && <img className="menu-logo" src={shopLogo} alt="logo" />}
-          <span>{shopName || "Menu"}</span>
+        <div className="menu-title-block">
+          <div className="menu-title" style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            {shopLogo && <img className="menu-logo" src={shopLogo} alt="logo" />}
+            <span>{shopName || "Menu"}</span>
+          </div>
+          {hoursInfo && (
+            <p className={"menu-hours-line" + (hoursInfo.open ? " open" : " closed")}>🕒 {hoursInfo.label}</p>
+          )}
         </div>
         <div className="row" style={{ gap: 18 }}>
           <ViewToggle view={view} setView={pickView} />
@@ -115,6 +122,7 @@ export default function MenuDisplay() {
   const shopObj = shops.find((s) => s.id === selectedShop) || null;
   const shopName = shopObj?.name || "";
   const shopLogo = shopObj?.logo || "";
+  const shopHours = shopObj?.hours || null;
   const showQty = settings.showQuantityOnMenu === true;
 
   const visible = items
@@ -158,6 +166,7 @@ export default function MenuDisplay() {
         <MenuHeader
           shopLogo={shopLogo}
           shopName={shopName}
+          shopHours={shopHours}
           view={view}
           pickView={pickView}
           selectedShop={selectedShop}

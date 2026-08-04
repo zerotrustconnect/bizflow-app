@@ -201,7 +201,14 @@ export default function AdminPage() {
         {activeTab === "expenses" && role === "owner" && <ExpensesPanel {...panelProps} />}
         {activeTab === "inventory" && role === "owner" && <InventoryPanel {...panelProps} />}
         {activeTab === "settings" && role === "owner" && (
-          <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} isSuper={isSuper} />
+          <SettingsPanel
+            settings={settings || {}}
+            shops={shops}
+            shopId={shopId}
+            defaultShopId={defaultShopId}
+            userEmail={user.email}
+            isSuper={isSuper}
+          />
         )}
         {activeTab === "contacts" && role === "owner" && <ContactsPanel {...panelProps} />}
       </div>

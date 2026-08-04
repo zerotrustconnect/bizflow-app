@@ -1,0 +1,226 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { inr } from "@/lib/format";
+import { matchShop } from "@/lib/constants";
+import { confirmDialog } from "@/lib/confirmDialog";
+
+function blankForm() {
+  return { name: "", mobile: "", whatsapp: "", email: "", address: "", outstandingAmount: "", remarks: "" };
+}
+
+function CustomerFormModal({ customer, shopId, onClose }) {
+  const [form, setForm] = useState(
+    customer
+      ? {
+          name: customer.name || "",
+          mobile: customer.mobile || "",
+          whatsapp: customer.whatsapp || "",
+          email: customer.email || "",
+          address: customer.address || "",
+          outstandingAmount: customer.outstandingAmount != null ? String(customer.outstandingAmount) : "",
+          remarks: customer.remarks || "",
+        }
+      : blankForm()
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  function set(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function save() {
+    if (!form.name.trim()) {
+      setError("Customer name is required.");
+      return;
+    }
+    if (!form.mobile.trim()) {
+      setError("Mobile number is required.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const payload = {
+      name: form.name.trim(),
+      mobile: form.mobile.trim(),
+      whatsapp: form.whatsapp.trim(),
+      email: form.email.trim(),
+      address: form.address.trim(),
+      outstandingAmount: form.outstandingAmount === "" ? 0 : Number(form.outstandingAmount),
+      remarks: form.remarks.trim(),
+    };
+    try {
+      if (customer) {
+        await updateDoc(doc(db, "customers", customer.id), payload);
+      } else {
+        await addDoc(collection(db, "customers"), {
+          ...payload,
+          shopId: shopId || null,
+          createdAt: serverTimestamp(),
+        });
+      }
+      onClose();
+    } catch (err) {
+      setError("Couldn't save: " + (err?.message || "unknown error"));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="kiosk-overlay" onClick={onClose}>
+      <div className="confirm-modal shop-modal" onClick={(e) => e.stopPropagation()}>
+        <p className="confirm-modal-title">{customer ? "Edit Customer" : "Add Customer"}</p>
+
+        <div className="pim-flow-grid">
+          <div className="pim-field">
+            <label className="label">Customer Name *</label>
+            <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Mobile Number *</label>
+            <input className="input" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">WhatsApp Number</label>
+            <input className="input" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Email</label>
+            <input className="input" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Address</label>
+            <input className="input" value={form.address} onChange={(e) => set("address", e.target.value)} />
+          </div>
+          <div className="pim-field-sm">
+            <label className="label">Outstanding Amount (₹)</label>
+            <input className="input" type="number" value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)} />
+          </div>
+          <div className="pim-field" style={{ flexBasis: "100%" }}>
+            <label className="label">Remarks</label>
+            <input className="input" value={form.remarks} onChange={(e) => set("remarks", e.target.value)} />
+          </div>
+        </div>
+
+        {error && <p className="error">⚠️ {error}</p>}
+
+        <div className="confirm-modal-actions" style={{ marginTop: 18 }}>
+          <button type="button" className="btn-small" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" disabled={busy} onClick={save}>
+            {busy ? "Saving…" : "Save Customer"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CustomerCard({ customer, onEdit, onDelete }) {
+  return (
+    <div className="card vendor-card">
+      <div className="vendor-card-head">
+        <p className="vendor-name">{customer.name}</p>
+      </div>
+
+      {(customer.outstandingAmount || 0) > 0 && (
+        <div className="vendor-stat-row" style={{ gridTemplateColumns: "1fr" }}>
+          <div>
+            <span className="shop-detail-label">Outstanding</span>
+            <p className="vendor-stat-value red">{inr(customer.outstandingAmount)}</p>
+          </div>
+        </div>
+      )}
+
+      {customer.address && <p className="muted" style={{ marginTop: 8 }}>📍 {customer.address}</p>}
+      {customer.remarks && <p className="muted" style={{ marginTop: 4 }}>📝 {customer.remarks}</p>}
+
+      <div className="contact-btn-row" style={{ marginTop: 12 }}>
+        {customer.mobile && <a className="contact-btn" href={`tel:${customer.mobile}`}><span>📞</span> Call</a>}
+        {customer.whatsapp && (
+          <a className="contact-btn" href={`https://wa.me/${customer.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
+            <span>💬</span> WhatsApp
+          </a>
+        )}
+        {customer.email && <a className="contact-btn" href={`mailto:${customer.email}`}><span>📧</span> Email</a>}
+      </div>
+
+      <div className="row-actions" style={{ marginTop: 12 }}>
+        <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
+        <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+export default function CustomersPanel({ shopId, defaultShopId }) {
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+
+  useEffect(() => {
+    const unsub = onSnapshot(query(collection(db, "customers"), orderBy("name")), (snap) =>
+      setCustomers(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+    return unsub;
+  }, []);
+
+  async function removeCustomer(c) {
+    const ok = await confirmDialog(`Delete customer "${c.name}"? This cannot be undone.`, {
+      title: "Delete customer?", confirmText: "Delete", danger: true,
+    });
+    if (!ok) return;
+    await deleteDoc(doc(db, "customers", c.id));
+  }
+
+  const shopCustomers = customers.filter((c) => matchShop(c.shopId, shopId, defaultShopId));
+  const term = search.trim().toLowerCase();
+  const shown = shopCustomers.filter(
+    (c) => !term || c.name?.toLowerCase().includes(term) || c.mobile?.includes(term)
+  );
+
+  return (
+    <div>
+      <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
+        <input
+          className="input"
+          style={{ maxWidth: 320 }}
+          placeholder="🔍 Search customers…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <button type="button" className="btn" onClick={() => { setEditingCustomer(null); setShowForm(true); }}>
+          + Add Customer
+        </button>
+      </div>
+
+      {shown.length === 0 && (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            {shopCustomers.length === 0 ? "No customers yet — add your first one." : "No customers match your search."}
+          </p>
+        </div>
+      )}
+
+      <div className="vendor-grid">
+        {shown.map((c) => (
+          <CustomerCard
+            key={c.id}
+            customer={c}
+            onEdit={() => { setEditingCustomer(c); setShowForm(true); }}
+            onDelete={() => removeCustomer(c)}
+          />
+        ))}
+      </div>
+
+      {showForm && (
+        <CustomerFormModal customer={editingCustomer} shopId={shopId} onClose={() => setShowForm(false)} />
+      )}
+    </div>
+  );
+}

@@ -10,10 +10,10 @@ import { fileToResizedDataUrl } from "@/lib/image";
 import BackupPanel from "@/components/BackupPanel";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { promptDialog } from "@/lib/promptDialog";
-import { ShopDetailsModal } from "@/components/MyShopPanel";
+import MyShopPanel, { ShopDetailsModal } from "@/components/MyShopPanel";
 import pkg from "@/package.json";
 
-export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
+export default function SettingsPanel({ settings, shops, shopId, defaultShopId, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
   const [editingShop, setEditingShop] = useState(null); // shop object being edited, or null
   const [owners, setOwners] = useState((settings.ownerEmails || [userEmail]).join(", "));
@@ -153,6 +153,10 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
 
   return (
     <div>
+      <div style={{ marginBottom: 16 }}>
+        <MyShopPanel shopId={shopId} shops={shops} />
+      </div>
+
       <BackupPanel />
 
       <div className="card" style={{ marginBottom: 16 }}>

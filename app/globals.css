@@ -114,9 +114,13 @@ select.input { min-width: 0; padding-right: 10px; }
   padding: 18px 40px;
 }
 .menu-screen-body { padding: 28px 40px 40px; }
+.menu-title-block { display: flex; flex-direction: column; gap: 3px; }
 .menu-title { font-size: 44px; font-weight: 800; letter-spacing: 1px; }
 .menu-title span { color: #34d399; }
 .menu-date { font-size: 20px; color: #8fa3c0; }
+.menu-hours-line { font-size: 13px; font-weight: 600; color: #8fa3c0; margin-left: 2px; }
+.menu-hours-line.open { color: #34d399; }
+.menu-hours-line.closed { color: #f87171; }
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1572,11 +1576,18 @@ select.input { min-width: 0; padding-right: 10px; }
 /* Shop details / vendor edit modal — bigger than the standard confirm-modal
    since it holds many sections; scrolls internally on shorter screens. */
 .shop-modal { max-width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; text-align: left; }
+
+/* Collapsible sections — only the first is open by default. */
+.shop-section { border-bottom: 1px solid var(--line); }
+.shop-section:last-of-type { border-bottom: none; }
 .shop-section-title {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  background: none; border: none; cursor: pointer; text-align: left;
   font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
-  color: var(--brand-dark); margin: 22px 0 12px; padding-top: 14px; border-top: 1px solid var(--line);
+  color: var(--brand-dark); padding: 16px 0;
 }
-.shop-modal .shop-section-title:first-of-type { margin-top: 4px; padding-top: 0; border-top: none; }
+.shop-section-chevron { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.shop-section-body { padding-bottom: 18px; }
 .shop-img-preview { display: block; width: 90px; height: 90px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; }
 .shop-img-preview-wide { width: 100%; height: 100px; }
 
