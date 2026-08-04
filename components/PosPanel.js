@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   collection, onSnapshot, query, orderBy, where,
   addDoc, updateDoc, doc, serverTimestamp, Timestamp,
@@ -10,7 +10,8 @@ import { inr, tsToDate } from "@/lib/format";
 import { matchShop, sortCategories, normalizePayMethod } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 import { confirmDialog } from "@/lib/confirmDialog";
-import { saleSuccessMessage } from "@/lib/saleMessages";
+import { saleSuccessMessage, crossedThousandMilestone } from "@/lib/saleMessages";
+import { playChime } from "@/lib/chime";
 
 function todayStr() {
   const d = new Date();
@@ -25,9 +26,43 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const [saleDate, setSaleDate] = useState(todayStr());
   const [pendingOrders, setPendingOrders] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState("");
+  // "saved" (everyday toast) and "celebration" (₹1,000-mark modal) are two
+  // deliberately different tiers of post-sale feedback — see recordSale().
+  const [saved, setSaved] = useState(null);
+  const [celebration, setCelebration] = useState(null);
+  const savedTimer = useRef(null);
+  const celebrationTimer = useRef(null);
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
+
+  // Both pieces of feedback stay up for at least a minute (so the person
+  // recording sales actually notices them) but can be dismissed early.
+  function showSavedToast(feedback) {
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    setSaved(feedback);
+    playChime();
+    savedTimer.current = setTimeout(() => setSaved(null), 60000);
+  }
+  function dismissSaved() {
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    setSaved(null);
+  }
+  function showCelebration(amount) {
+    if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
+    setCelebration(amount);
+    celebrationTimer.current = setTimeout(() => setCelebration(null), 60000);
+  }
+  function dismissCelebration() {
+    if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
+    setCelebration(null);
+  }
+  useEffect(
+    () => () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
+      if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
+    },
+    []
+  );
 
   // POS item filters
   const [activeGroupKey, setActiveGroupKey] = useState("all");
@@ -102,7 +137,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const total = Math.round((subtotal + tax) * 100) / 100;
 
   function tap(item) {
-    setSaved("");
+    dismissSaved();
     setCart((c) => {
       const prev = c[item.id];
       return {
@@ -146,7 +181,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart(c);
     setPayment(normalizePayMethod(sale.paymentMethod));
     setEditId(sale.id);
-    setSaved("");
+    dismissSaved();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -242,27 +277,27 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart({});
     setBusy(false);
 
-    // Warm, low-key confirmation message — rotated by today's sale count /
-    // running total rather than a static "Saved!" every time. Computed from
-    // todaySales as it stood *before* this sale (state from the listener
-    // hasn't caught up to this write yet), so this sale's own count/total
-    // is added in explicitly.
+    // Warm confirmation feedback — computed from todaySales as it stood
+    // *before* this sale (the listener hasn't caught up to this write yet),
+    // so this sale's own count/total is added in explicitly. A ₹1,000
+    // running-total milestone gets the bigger celebration modal; everything
+    // else (first sale, 5th/10th, end-of-day, or a normal sale) gets the
+    // everyday toast.
     if (wasEdit) {
-      setSaved("Sale updated.");
+      showSavedToast({ message: "Sale updated.", emoji: "✅" });
     } else if (backdated) {
-      setSaved(`Sale recorded for ${saleDate}.`);
+      showSavedToast({ message: `Sale recorded for ${saleDate}.`, emoji: "🗓️" });
     } else {
       const shopSalesToday = todaySales.filter((s) => matchShop(s.shopId, shopId, defaultShopId));
       const previousTotal = shopSalesToday.reduce((s, x) => s + (x.total || 0), 0);
-      setSaved(
-        saleSuccessMessage({
-          count: shopSalesToday.length + 1,
-          totalToday: previousTotal + total,
-          previousTotal,
-        })
-      );
+      const totalToday = previousTotal + total;
+      const milestone = crossedThousandMilestone({ previousTotal, totalToday });
+      if (milestone) {
+        showCelebration(milestone);
+      } else {
+        showSavedToast(saleSuccessMessage({ count: shopSalesToday.length + 1 }));
+      }
     }
-    setTimeout(() => setSaved(""), 3500);
   }
 
   const myPending = pendingOrders.filter((o) => matchShop(o.shopId, shopId, defaultShopId));
@@ -274,6 +309,37 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
 
   return (
     <div>
+      {saved && (
+        <div className="sale-toast" role="status">
+          <div className="sale-toast-head">
+            <p className="sale-toast-msg">
+              <span className="sale-toast-emoji">{saved.emoji}</span> {saved.message}
+            </p>
+            <button type="button" className="sale-toast-close" aria-label="Dismiss" onClick={dismissSaved}>
+              ✕
+            </button>
+          </div>
+          <p className="sale-toast-timer">This message will disappear in 60 seconds</p>
+        </div>
+      )}
+
+      {celebration && (
+        <div className="milestone-overlay" role="dialog" aria-modal="true">
+          <div className="milestone-card">
+            <div className="milestone-emoji-row">🎉 🥳 🎉</div>
+            <h2 className="milestone-heading">AMAZING!</h2>
+            <p className="milestone-amount">
+              Today's sales reached <b>{inr(celebration)}</b>! 🔥
+            </p>
+            <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
+            <button type="button" className="milestone-btn" onClick={dismissCelebration}>
+              Continue Selling
+            </button>
+            <p className="milestone-timer">This will close automatically in 60 seconds</p>
+          </div>
+        </div>
+      )}
+
       {myPending.length > 0 && (
         <div style={{ marginBottom: 20 }}>
           <div className="waiting-banner">
@@ -462,7 +528,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           <button className="btn" style={{ width: "100%" }} disabled={busy || lines.length === 0} onClick={recordSale}>
             {busy ? "Saving…" : editId ? "✓ Update sale (" + payment + ")" : "✓ Record sale (" + payment + ")"}
           </button>
-          {saved && <p style={{ color: "var(--green)", marginTop: 8, fontWeight: 600 }}>{saved}</p>}
         </div>
       </div>
     </div>
