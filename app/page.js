@@ -9,7 +9,7 @@ import { matchShop, sortForMenuBoard, sortCategories } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 
 // Small pill toggle shown on both views — kept as one shared bit of JSX so
-// the two view renders (dark board vs light grid) can't drift out of sync.
+// the two view renders can't drift out of sync.
 function ViewToggle({ view, setView }) {
   return (
     <div className="menu-view-toggle" role="group" aria-label="Menu view">
@@ -27,6 +27,34 @@ function ViewToggle({ view, setView }) {
       >
         📋 Board view
       </button>
+    </div>
+  );
+}
+
+// Single header template shared, unchanged, by both views — the board view's
+// original markup, reused as-is for the grid view too, so the two can never
+// visually drift apart again.
+function MenuHeader({ shopLogo, shopName, view, pickView, selectedShop, now }) {
+  return (
+    <div className="menu-header-sticky">
+      <div className="menu-header">
+        <div className="menu-title" style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          {shopLogo && <img className="menu-logo" src={shopLogo} alt="logo" />}
+          <span>{shopName || "Menu"}</span>
+        </div>
+        <div className="row" style={{ gap: 18 }}>
+          <ViewToggle view={view} setView={pickView} />
+          <Link href={selectedShop ? "/order?shop=" + selectedShop : "/order"} className="self-order-btn">
+            🛒 Self Order
+          </Link>
+          <div className="menu-date">
+            {now &&
+              now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) +
+                " · " +
+                now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -110,6 +138,10 @@ export default function MenuDisplay() {
       (!term || i.name.toLowerCase().includes(term) || (i.variant || "").toLowerCase().includes(term))
   );
   const shownCategories = groupCats.filter((c) => shown.some((i) => (i.category || "Menu") === c));
+  // Relevance order for the grid view: bestsellers first within each
+  // category, otherwise the existing (alphabetical) order is kept — sort()
+  // is stable, so ties don't get reshuffled.
+  const shownRelevance = [...shown].sort((a, b) => (b.bestseller === true) - (a.bestseller === true));
 
   function itemImg(i, onErrorKey) {
     const auto = resolveAutoImage(i);
@@ -120,26 +152,14 @@ export default function MenuDisplay() {
   if (view === "board") {
     return (
       <div className="menu-screen">
-        <div className="menu-header-sticky">
-          <div className="menu-header">
-            <div className="menu-title" style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              {shopLogo && <img className="menu-logo" src={shopLogo} alt="logo" />}
-              <span>{shopName || "Menu"}</span>
-            </div>
-            <div className="row" style={{ gap: 18 }}>
-              <ViewToggle view={view} setView={pickView} />
-              <Link href={selectedShop ? "/order?shop=" + selectedShop : "/order"} className="self-order-btn">
-                🛒 Self Order
-              </Link>
-              <div className="menu-date">
-                {now &&
-                  now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) +
-                    " · " +
-                    now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
-              </div>
-            </div>
-          </div>
-        </div>
+        <MenuHeader
+          shopLogo={shopLogo}
+          shopName={shopName}
+          view={view}
+          pickView={pickView}
+          selectedShop={selectedShop}
+          now={now}
+        />
 
         <div className="menu-screen-body">
           {visible.length === 0 ? (
@@ -204,26 +224,18 @@ export default function MenuDisplay() {
   // ---------- grid view (New Sale-style browsing) ----------
   return (
     <div className="menu-grid-page">
-      <div className="menu-grid-header-sticky">
-        <div className="menu-grid-header">
-          <div className="menu-title" style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            {shopLogo && <img className="menu-logo light" src={shopLogo} alt="logo" />}
-            <span>{shopName || "Menu"}</span>
-          </div>
-          <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
-            <ViewToggle view={view} setView={pickView} />
-            <Link href={selectedShop ? "/order?shop=" + selectedShop : "/order"} className="btn">
-              🛒 Self Order
-            </Link>
-          </div>
-        </div>
-      </div>
+      <MenuHeader
+        shopLogo={shopLogo}
+        shopName={shopName}
+        view={view}
+        pickView={pickView}
+        selectedShop={selectedShop}
+        now={now}
+      />
 
       <div className="menu-grid-body">
         {available.length === 0 ? (
-          <p className="menu-empty" style={{ color: "var(--muted)" }}>
-            Menu is being updated… add items from the admin dashboard.
-          </p>
+          <p className="menu-empty">Menu is being updated… add items from the admin dashboard.</p>
         ) : (
           <>
             <div className="row" style={{ margin: "16px 0" }}>
@@ -256,7 +268,7 @@ export default function MenuDisplay() {
                   <div key={cat} style={{ marginBottom: 18 }}>
                     {shownCategories.length > 1 && <p className="pos-cat-head">{cat}</p>}
                     <div className="pos-items">
-                      {shown
+                      {shownRelevance
                         .filter((i) => (i.category || "Menu") === cat)
                         .map((i) => {
                           const { src, emoji } = itemImg(i, "grid-" + i.id);
@@ -289,8 +301,8 @@ export default function MenuDisplay() {
           </>
         )}
 
-        <div className="menu-footer light">
-          Prices update live · <Link href="/login?as=owner">Owner login</Link> · <Link href="/login?as=shopkeeper">Shopkeeper login</Link>
+        <div className="menu-footer">
+          Prices update live · <Link href="/login?as=owner" style={{ color: "inherit" }}>Owner login</Link> · <Link href="/login?as=shopkeeper" style={{ color: "inherit" }}>Shopkeeper login</Link>
         </div>
       </div>
     </div>

@@ -155,31 +155,46 @@ select.input { min-width: 0; padding-right: 10px; }
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 .menu-view-btn.active { background: var(--brand); color: #fff; opacity: 1; }
-.menu-grid-page { min-height: 100vh; background: var(--bg); }
-/* Fixed/sticky header, matching the board view's behaviour. */
-.menu-grid-header-sticky {
-  position: sticky; top: 0; z-index: 40;
-  background: var(--card); border-bottom: 1px solid var(--line);
-}
-.menu-grid-header {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
-  padding: 14px 28px;
-}
+
+/* Grid ("Menu view") page now reuses the board view's header (.menu-header,
+   see MenuHeader in app/page.js) unchanged, plus its own dark theme below
+   so both views read as one consistent design instead of light vs dark. */
+.menu-grid-page { min-height: 100vh; background: #0d1521; color: #f3f6fb; }
 .menu-grid-body { padding: 24px 28px 40px; }
-.menu-grid-header .menu-title { font-size: 26px; color: var(--ink); }
-.menu-grid-header .menu-title span { color: var(--brand); }
-.menu-grid-page .menu-view-toggle { background: var(--card); border: 1px solid var(--line); }
-.menu-grid-page .menu-view-btn { color: var(--muted); }
-.menu-grid-page .menu-view-btn.active { color: #fff; }
-.menu-logo.light { border: 1px solid var(--line); }
+.menu-grid-page .menu-empty { color: #8fa3c0; }
+
+/* Search box */
+.menu-grid-page .input {
+  background: #111b2b; border-color: #22314a; color: #f3f6fb;
+}
+.menu-grid-page .input::placeholder { color: #8fa3c0; }
+.menu-grid-page .input:focus { outline-color: #34d399; }
+
+/* Category sidebar */
+.menu-grid-page .kiosk-nav-btn {
+  background: #111b2b; border-color: #22314a; color: #c9d6ea;
+}
+.menu-grid-page .kiosk-nav-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+.menu-grid-page .pos-cat-head {
+  background: rgba(52, 211, 153, 0.12); border-left-color: #34d399; color: #34d399;
+}
+.menu-grid-page .card.muted { background: #111b2b; border-color: #22314a; color: #8fa3c0; }
+
+/* Item cards */
+.menu-grid-page .pos-item { background: #111b2b; border-color: #22314a; }
+.menu-grid-page .pos-item:hover { border-color: #34d399; background: #132234; }
+.menu-grid-page .pos-item .n { color: #f3f6fb; }
+.menu-grid-page .pos-item .p { color: #34d399; }
+.menu-grid-page .pos-thumb { background: #0d1521; border-color: #22314a; }
+.menu-grid-page .pos-thumb-ph { background: #0d1521; border-color: #22314a; }
+.menu-grid-page .variant-tag { color: #8fa3c0; }
+
 /* The category sidebar is itself sticky (see .kiosk-sidebar) so it stays
-   visible while the item grid scrolls — offset it below the now-fixed
-   page header instead of the viewport top, so the two don't overlap. */
+   visible while the item grid scrolls — offset it below the fixed page
+   header instead of the viewport top, so the two don't overlap. */
 .menu-grid-body .kiosk-sidebar { top: 96px; }
 @media (max-width: 640px) {
-  .menu-grid-header { padding: 12px 14px; }
   .menu-grid-body { padding: 16px 14px 32px; }
-  .menu-grid-header .menu-title { font-size: 21px; }
 }
 
 /* ---------- Login ---------- */
