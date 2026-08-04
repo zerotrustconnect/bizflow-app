@@ -84,7 +84,7 @@ select.input { min-width: 0; padding-right: 10px; }
    dropdown, that fixed floor can be narrower than the dropdown's longest
    option, letting it overflow and overlap the neighbouring field — so
    widen the wrapper to its content instead and let the row wrap. */
-.row > *:has(> .searchable-select) { min-width: max-content !important; }
+.row > *:has(> .searchable-select) { min-width: max-content !important; max-width: none !important; }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .link-btn {
   background: none; border: none; padding: 0;
@@ -373,28 +373,38 @@ select.input { min-width: 0; padding-right: 10px; }
   padding: 1px 6px;
   width: fit-content;
 }
+/* Flexbox (not grid): a dropdown is sized to fit its longest option, which
+   can exceed a fixed grid track and overflow into the next column — grid
+   never reflows siblings on overflow. Flex-wrap moves a whole field to the
+   next row instead, so controls can share a row when space allows and
+   stack cleanly when it doesn't. */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 16px 12px;
   align-items: end;
 }
-/* Flexbox instead of grid: a dropdown's width is now fixed to fit its
-   longest option (see SearchableSelect.js), which could be wider than a
-   fixed grid track and overflow/overlap the next column. Flex-wrap moves
-   a field to the next line as a whole instead of letting it collide. */
 /* No explicit min-width: a flex item's default `min-width: auto` resolves
    to its content-based minimum, which respects the dropdown's
    min-width:max-content inside. Hard-coding a smaller px min-width here
    would let the box shrink under its content and overlap the next field. */
 .filter-bar .f { flex: 1 1 170px; }
 .filter-bar .f .input { width: 100%; }
-.filter-bar .f-wide { flex: 1 1 340px; min-width: 0; }
-@media (max-width: 460px) {
-  .filter-bar .f-wide { flex: 1 1 100%; min-width: 0; }
-  .filter-bar .f-wide .switch-row span span,
-  .filter-bar .f-wide .switch-row span div { white-space: normal !important; }
-}
+/* Several panels set an inline maxWidth on .f to keep search boxes tidy.
+   On a field holding a dropdown that cap would clamp the wrapper below the
+   dropdown's needed width, so it would spill over its neighbour — drop the
+   cap wherever a dropdown is present. */
+.filter-bar .f:has(.searchable-select) { max-width: none !important; }
+/* Checkbox/toggle blocks size to their own content and wrap as a unit, so
+   they sit alongside the dropdowns on wide screens and drop to their own
+   row (never overlapping) when the row runs out of space. */
+.filter-bar .f-wide { flex: 1 1 auto; min-width: max-content; }
+/* Action buttons sitting directly in a filter bar (Clear filters, CSV,
+   PDF) keep their natural size and wrap as a unit rather than being
+   squeezed until their labels collide. */
+.filter-bar > button,
+.filter-bar > .btn-small,
+.filter-bar > .row-actions { flex: 0 0 auto; }
 
 /* ---------- v3 additions ---------- */
 .shop-select { width: auto; flex: 0 0 auto; }
@@ -434,7 +444,7 @@ select.input { min-width: 0; padding-right: 10px; }
   padding-bottom: 4px;
   margin-bottom: 4px;
 }
-.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; flex-wrap: wrap; }
 .switch-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--brand); }
 .cart-sub { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); font-weight: 600; }
 
@@ -1030,7 +1040,7 @@ select.input { min-width: 0; padding-right: 10px; }
 /* ---------- v20: app-wide confirm dialog (replaces native confirm()) ---------- */
 .confirm-modal {
   background: #fff; border-radius: 16px; padding: 26px 28px; width: 100%;
-  max-width: 400px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  max-width: min(400px, 94vw); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 .confirm-modal-title { font-size: 17px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
 .confirm-modal-msg { font-size: 14.5px; color: #334155; line-height: 1.5; margin-bottom: 22px; }
@@ -1057,7 +1067,9 @@ select.input { min-width: 0; padding-right: 10px; }
   padding: 9px 14px; background: #f8fafc; border: 1px solid var(--line); border-radius: 9px;
   font-weight: 600; font-size: 14px;
 }
-.cat-manage-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Wrap long category names instead of truncating them — the whole value
+   must stay readable, consistent with the dropdown rules. */
+.cat-manage-row span { overflow-wrap: anywhere; min-width: 0; }
 .cat-manage-row .input { padding: 6px 10px; font-size: 13.5px; }
 
 @media (max-width: 480px) {
@@ -1272,13 +1284,19 @@ select.input { min-width: 0; padding-right: 10px; }
   .filter-bar .f,
   .filter-bar .f-wide,
   .pim-field,
-  .pim-field-sm { flex: 1 1 100%; }
-  .row > *:has(> .searchable-select) { min-width: 100% !important; }
+  .pim-field-sm { flex: 1 1 100%; min-width: 0; }
+  /* Every form field wrapper takes the full row, so nothing can sit
+     side-by-side tightly enough to collide. */
+  .row > * { min-width: 0; }
+  .row > *:has(> .searchable-select) { min-width: 100% !important; flex-basis: 100%; }
   .searchable-select { min-width: 0; width: 100%; }
   .searchable-select-sizer { display: none; }
   .searchable-select-value { white-space: normal; overflow-wrap: anywhere; }
   .searchable-select-value-wrap > * { white-space: normal; }
   .searchable-select-panel { max-width: 92vw; }
+  /* Toggle caption may wrap freely rather than forcing an overflow. */
+  .filter-bar .f-wide .switch-row span span,
+  .filter-bar .f-wide .switch-row span div { white-space: normal !important; }
 }
 
 /* ---------- v23: Purchases screen redesign (category → item flow) ---------- */
@@ -1311,9 +1329,10 @@ select.input { min-width: 0; padding-right: 10px; }
 .pim-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 /* Manage Categories & Items modal */
-.pim-modal { max-width: 560px; max-height: 88vh; overflow-y: auto; }
+.pim-modal { max-width: min(560px, 94vw); max-height: 88vh; overflow-y: auto; }
 .pim-item-row { flex-wrap: wrap; }
-.pim-unit-select { width: 110px; flex-shrink: 0; }
+/* min-width so the unit picker can still grow to fit its longest option */
+.pim-unit-select { min-width: 110px; flex-shrink: 0; }
 .pim-add-item-form {
   background: #f8fafc; border: 1px solid var(--line); border-radius: 12px;
   padding: 14px; margin-top: 10px;
