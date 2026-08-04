@@ -105,8 +105,12 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   }, [initialEdit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = allItems.filter((i) => matchShop(i.shopId, shopId, defaultShopId));
-  const available = items.filter((i) => i.available !== false);
-  const allCategories = sortCategories([...new Set(available.map((i) => i.category || "Menu"))]);
+  // Out-of-stock items stay visible (greyed out, not tappable) instead of
+  // disappearing — so the person selling knows an item exists but can't be
+  // sold right now, rather than wondering why it's missing. Sorted to the
+  // end of each category, same as the customer-facing menu board.
+  const pickerItems = [...items].sort((a, b) => (a.available === false ? 1 : 0) - (b.available === false ? 1 : 0));
+  const allCategories = sortCategories([...new Set(items.map((i) => i.category || "Menu"))]);
 
   // "All items" first, then every category gets its own sidebar entry.
   const navGroups = [
@@ -117,7 +121,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const groupCats = currentGroup ? currentGroup.cats : allCategories;
 
   const term = search.trim().toLowerCase();
-  const shown = available.filter(
+  const shown = pickerItems.filter(
     (i) =>
       groupCats.includes(i.category || "Menu") &&
       (!term ||
@@ -137,6 +141,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const total = Math.round((subtotal + tax) * 100) / 100;
 
   function tap(item) {
+    if (item.available === false) return;
     dismissSaved();
     setCart((c) => {
       const prev = c[item.id];
@@ -190,23 +195,44 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart({});
   }
 
+  // Shared by every path that just recorded a same-day, non-edit sale
+  // (manual "Record sale" and accepting an online/self-order) — computed
+  // from todaySales as it stood *before* this sale (the listener hasn't
+  // caught up to this write yet), so this sale's own count/total is added
+  // in explicitly. A ₹1,000 running-total milestone gets the bigger
+  // celebration; everything else (first sale, 5th/10th, end-of-day, or a
+  // normal sale) gets the everyday toast.
+  function announceSaleRecorded(saleTotal) {
+    const shopSalesToday = todaySales.filter((s) => matchShop(s.shopId, shopId, defaultShopId));
+    const previousTotal = shopSalesToday.reduce((s, x) => s + (x.total || 0), 0);
+    const totalToday = previousTotal + saleTotal;
+    const milestone = crossedThousandMilestone({ previousTotal, totalToday });
+    if (milestone) {
+      showCelebration(milestone);
+    } else {
+      showSavedToast(saleSuccessMessage({ count: shopSalesToday.length + 1 }));
+    }
+  }
+
   async function acceptOrder(o) {
     // Cash: paid at the counter (or an online attempt that wasn't completed).
     // UPI: customer was shown the shop's own UPI QR (unconfirmed by design).
     // Card: Razorpay checkout, and only when payment was actually verified paid.
     const confirmedOnline = o.payMethod === "razorpay" && o.payStatus === "paid";
     const pm = confirmedOnline ? "Card" : o.payMethod === "upi" ? "UPI" : "Cash";
+    const total = o.total || 0;
     await addDoc(collection(db, "sales"), {
       items: o.items || [],
-      subtotal: o.subtotal || o.total || 0,
+      subtotal: o.subtotal || total,
       tax: o.tax || 0,
-      total: o.total || 0,
+      total,
       paymentMethod: pm,
       shopId: o.shopId || null,
       fromOrder: o.orderNo || "",
       createdAt: serverTimestamp(),
     });
     await updateDoc(doc(db, "orders", o.id), { status: "completed" });
+    announceSaleRecorded(total);
   }
 
   // cls drives the badge/border color: yellow = pending, green = completed, red = failed.
@@ -277,26 +303,12 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart({});
     setBusy(false);
 
-    // Warm confirmation feedback — computed from todaySales as it stood
-    // *before* this sale (the listener hasn't caught up to this write yet),
-    // so this sale's own count/total is added in explicitly. A ₹1,000
-    // running-total milestone gets the bigger celebration modal; everything
-    // else (first sale, 5th/10th, end-of-day, or a normal sale) gets the
-    // everyday toast.
     if (wasEdit) {
       showSavedToast({ message: "Sale updated.", emoji: "✅" });
     } else if (backdated) {
       showSavedToast({ message: `Sale recorded for ${saleDate}.`, emoji: "🗓️" });
     } else {
-      const shopSalesToday = todaySales.filter((s) => matchShop(s.shopId, shopId, defaultShopId));
-      const previousTotal = shopSalesToday.reduce((s, x) => s + (x.total || 0), 0);
-      const totalToday = previousTotal + total;
-      const milestone = crossedThousandMilestone({ previousTotal, totalToday });
-      if (milestone) {
-        showCelebration(milestone);
-      } else {
-        showSavedToast(saleSuccessMessage({ count: shopSalesToday.length + 1 }));
-      }
+      announceSaleRecorded(total);
     }
   }
 
@@ -377,10 +389,10 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
             />
           </div>
 
-          {available.length === 0 && (
-            <div className="card muted">No in-stock items in this shop — add items in the Menu Items tab.</div>
+          {items.length === 0 && (
+            <div className="card muted">No items in this shop yet — add items in the Menu Items tab.</div>
           )}
-          {available.length > 0 && (
+          {items.length > 0 && (
             <div className="kiosk-body">
               <div className="kiosk-sidebar">
                 {navGroups.map((g) => (
@@ -405,30 +417,39 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                     <div className="pos-items">
                       {shown
                         .filter((i) => (i.category || "Menu") === cat)
-                        .map((i) => (
-                          <button className="pos-item" key={i.id} onClick={() => tap(i)}>
-                            {(() => {
-                              const auto = resolveAutoImage(i);
-                              const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
-                              return src ? (
-                                <img
-                                  className="pos-thumb"
-                                  src={src}
-                                  alt=""
-                                  onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
-                                />
-                              ) : (
-                                <span className="pos-thumb-ph">{auto.emoji}</span>
-                              );
-                            })()}
-                            <div className="n">
-                              {i.name}
-                              {i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
-                              {i.variant && <div className="variant-tag">{i.variant}</div>}
-                            </div>
-                            <div className="p">{inr(i.price)}</div>
-                          </button>
-                        ))}
+                        .map((i) => {
+                          const oos = i.available === false;
+                          return (
+                            <button
+                              className={"pos-item" + (oos ? " pos-item-oos" : "")}
+                              key={i.id}
+                              disabled={oos}
+                              onClick={() => tap(i)}
+                            >
+                              {(() => {
+                                const auto = resolveAutoImage(i);
+                                const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
+                                return src ? (
+                                  <img
+                                    className="pos-thumb"
+                                    src={src}
+                                    alt=""
+                                    onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
+                                  />
+                                ) : (
+                                  <span className="pos-thumb-ph">{auto.emoji}</span>
+                                );
+                              })()}
+                              <div className="n">
+                                {i.name}
+                                {oos && <span className="oos-tag small">Out of stock</span>}
+                                {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
+                                {i.variant && <div className="variant-tag">{i.variant}</div>}
+                              </div>
+                              <div className="p">{inr(i.price)}</div>
+                            </button>
+                          );
+                        })}
                     </div>
                   </div>
                 ))}

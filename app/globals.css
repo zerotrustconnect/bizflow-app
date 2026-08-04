@@ -1607,3 +1607,19 @@ select.input { min-width: 0; padding-right: 10px; }
   .vendor-grid { grid-template-columns: 1fr; }
   .vendor-stat-row { grid-template-columns: 1fr 1fr; row-gap: 12px; }
 }
+
+/* ---------- v25: out-of-stock items stay visible (not hidden) in New Sale ---------- */
+.pos-item-oos { opacity: 0.5; cursor: not-allowed; }
+.pos-item-oos:hover { border-color: var(--line); background: #fff; }
+.oos-tag.small {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  width: fit-content;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  border-radius: 999px;
+}
