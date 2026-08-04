@@ -303,9 +303,12 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 /* Desktop: shop picker + view-menu/sign-out sit inline in the brand row
    (one single row, matching the original pre-split design) instead of a
-   second stacked row. Pushed to the far right with margin-left:auto. */
+   second stacked row. Pushed to the far right with margin-left:auto.
+   .admin-topbar-top.admin-topbar-mobile-controls (two classes) is used
+   for the hide rule specifically so it can't lose to .admin-topbar-top's
+   own unconditional `display: flex` further down the file regardless of
+   source order — that's what let both rows show on desktop before. */
 .admin-topbar-desktop-controls { display: none; }
-.admin-topbar-mobile-controls { display: flex; }
 @media (min-width: 1025px) {
   .admin-topbar-brand-row { flex-wrap: nowrap; min-height: 64px; }
   .admin-topbar-desktop-controls {
@@ -315,7 +318,7 @@ select.input { min-width: 0; padding-right: 10px; }
     margin-left: auto;
     flex-shrink: 0;
   }
-  .admin-topbar-mobile-controls { display: none; }
+  .admin-topbar-top.admin-topbar-mobile-controls { display: none !important; }
 }
 .admin-topbar-top {
   display: flex;
