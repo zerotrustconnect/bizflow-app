@@ -9,8 +9,7 @@ export default function ContactsPanel({ shopId, defaultShopId }) {
 
   return (
     <div>
-      <p className="section-title" style={{ marginTop: 0 }}>📞 Contacts</p>
-      <div className="subtabs">
+      <div className="subtabs" style={{ marginTop: 0 }}>
         <button type="button" className={"subtab" + (sub === "vendors" ? " active" : "")} onClick={() => setSub("vendors")}>
           🤝 Vendors
         </button>

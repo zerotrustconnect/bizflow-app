@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import SearchableSelect from "@/components/SearchableSelect";
 import {
   collection, onSnapshot, query, orderBy,
-  addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+  addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
@@ -15,6 +15,9 @@ import {
 import { fileToResizedDataUrl } from "@/lib/image";
 import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
+import { downloadTemplate, parseMenuWorkbook } from "@/lib/menuBulkImport";
+
+const BULK_WRITE_CHUNK = 450; // Firestore batches cap at 500 writes
 
 export default function MenuManager({ role, shopId, defaultShopId, settings = {} }) {
   const menuCats = effectiveCategories(CATEGORY_OPTIONS, settings, "menuCategories");
@@ -29,6 +32,15 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
   const [taxRate, setTaxRate] = useState("");
   const [busy, setBusy] = useState(false);
   const [imageData, setImageData] = useState("");
+
+  // Bulk upload (text/price/category only — photos stay a per-item tap,
+  // same as adding one item manually).
+  const [showBulk, setShowBulk] = useState(false);
+  const [bulkParsing, setBulkParsing] = useState(false);
+  const [bulkImporting, setBulkImporting] = useState(false);
+  const [bulkFileName, setBulkFileName] = useState("");
+  const [bulkRows, setBulkRows] = useState(null); // parsed rows, or null before a file is picked
+  const [bulkDone, setBulkDone] = useState(null); // { added, updated }
 
   // Column filters
   const [fSearch, setFSearch] = useState("");
@@ -112,6 +124,85 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
 
   async function removeImage(item) {
     await updateDoc(doc(db, "menuItems", item.id), { image: "" });
+  }
+
+  function openBulk() {
+    setBulkRows(null);
+    setBulkFileName("");
+    setBulkDone(null);
+    setShowBulk(true);
+  }
+
+  async function onPickBulkFile(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setBulkDone(null);
+    setBulkParsing(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const rows = await parseMenuWorkbook(buf);
+      if (rows.length === 0) {
+        alert("Couldn't find any rows in this file — use the downloaded template so the column headers match.");
+      } else {
+        setBulkFileName(file.name);
+        setBulkRows(rows);
+      }
+    } catch (err) {
+      alert("Could not read this file: " + (err.message || err));
+    }
+    setBulkParsing(false);
+  }
+
+  // Existing items in this shop, keyed by lowercase name — decides whether
+  // a row updates an existing item or creates a new one.
+  const itemsByName = new Map(items.map((i) => [i.name.trim().toLowerCase(), i]));
+
+  async function confirmBulkImport() {
+    if (!bulkRows) return;
+    const valid = bulkRows.filter((r) => r.errors.length === 0);
+    if (valid.length === 0) return;
+    setBulkImporting(true);
+    let added = 0, updated = 0;
+    try {
+      for (let i = 0; i < valid.length; i += BULK_WRITE_CHUNK) {
+        const batch = writeBatch(db);
+        for (const r of valid.slice(i, i + BULK_WRITE_CHUNK)) {
+          const existing = itemsByName.get(r.name.toLowerCase());
+          const fields = {
+            name: r.name,
+            description: r.description,
+            price: r.price,
+            category: r.category,
+            variant: r.variant,
+            taxEnabled: r.taxEnabled,
+            taxRate: r.taxRate,
+            available: r.available,
+          };
+          if (existing) {
+            batch.update(doc(db, "menuItems", existing.id), fields);
+            updated++;
+          } else {
+            batch.set(doc(collection(db, "menuItems")), {
+              ...fields,
+              image: "",
+              shopId: shopId || null,
+              createdAt: serverTimestamp(),
+            });
+            added++;
+          }
+        }
+        await batch.commit();
+      }
+      setBulkDone({ added, updated });
+      setBulkRows(null);
+    } catch (err) {
+      alert(
+        "Import failed partway through: " + (err.message || err) +
+        "\n\nAny items already written are safe. Fix the issue and re-upload — matching names will update instead of duplicating."
+      );
+    }
+    setBulkImporting(false);
   }
 
   async function changePrice(item) {
@@ -227,7 +318,10 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
   return (
     <div>
       <div className="card">
-        <p className="section-title" style={{ marginTop: 0 }}>Add menu item</p>
+        <div className="dash-card-head" style={{ marginBottom: 4 }}>
+          <p className="section-title" style={{ margin: 0 }}>Add menu item</p>
+          <button type="button" className="btn-small" onClick={openBulk}>📤 Bulk Upload</button>
+        </div>
         <form onSubmit={addItem}>
           <div className="row" style={{ marginBottom: 10 }}>
             <div style={{ flex: 2, minWidth: 150 }}>
@@ -387,6 +481,97 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
           </tbody>
         </table>
       </div>
+
+      {showBulk && (
+        <div className="kiosk-overlay" onClick={() => !bulkImporting && setShowBulk(false)}>
+          <div className="confirm-modal shop-modal" onClick={(e) => e.stopPropagation()}>
+            <p className="confirm-modal-title">Bulk Upload Menu Items</p>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Add or update many items at once from a spreadsheet — name, description, category, quantity,
+              price, tax and stock status. Photos aren&apos;t part of the file; add them the same way you do
+              today, one tap each, from the item list below.
+            </p>
+
+            <div className="row" style={{ marginBottom: 16 }}>
+              <button type="button" className="btn-small" onClick={() => downloadTemplate(menuCats)}>
+                ⬇ Download template
+              </button>
+              <label className="btn-small" style={{ cursor: "pointer" }}>
+                {bulkParsing ? "Reading…" : "📄 Choose file"}
+                <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onPickBulkFile} disabled={bulkParsing || bulkImporting} />
+              </label>
+              {bulkFileName && <span className="muted">{bulkFileName}</span>}
+            </div>
+
+            {bulkRows && (
+              <>
+                {(() => {
+                  const errorRows = bulkRows.filter((r) => r.errors.length > 0);
+                  const validRows = bulkRows.filter((r) => r.errors.length === 0);
+                  const newCount = validRows.filter((r) => !itemsByName.has(r.name.toLowerCase())).length;
+                  const updateCount = validRows.length - newCount;
+                  return (
+                    <>
+                      <p className="muted" style={{ marginBottom: 8 }}>
+                        {newCount} new · {updateCount} will update an existing item (matched by name)
+                        {errorRows.length > 0 ? ` · ${errorRows.length} row(s) have errors and will be skipped` : ""}.
+                      </p>
+                      <div style={{ maxHeight: 320, overflowY: "auto", overflowX: "auto", border: "1px solid var(--line)", borderRadius: 10 }}>
+                        <table className="table">
+                          <thead>
+                            <tr><th>Row</th><th>Name</th><th>Category</th><th>Qty</th><th>Price</th><th>Status</th></tr>
+                          </thead>
+                          <tbody>
+                            {bulkRows.map((r) => (
+                              <tr key={r.rowNumber}>
+                                <td>{r.rowNumber}</td>
+                                <td>{r.name || <span className="muted">—</span>}</td>
+                                <td>{r.category}</td>
+                                <td>{r.variant || "—"}</td>
+                                <td>{inr(r.price)}</td>
+                                <td>
+                                  {r.errors.length > 0 ? (
+                                    <span className="error" style={{ margin: 0, fontSize: 12.5 }}>⚠️ {r.errors.join("; ")}</span>
+                                  ) : itemsByName.has(r.name.toLowerCase()) ? (
+                                    <span className="muted">Will update</span>
+                                  ) : (
+                                    <span style={{ color: "var(--green)", fontWeight: 700 }}>New</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ width: "100%", marginTop: 14 }}
+                        disabled={bulkImporting || validRows.length === 0}
+                        onClick={confirmBulkImport}
+                      >
+                        {bulkImporting ? "Importing…" : `✓ Import ${validRows.length} item(s)`}
+                      </button>
+                    </>
+                  );
+                })()}
+              </>
+            )}
+
+            {bulkDone && (
+              <p style={{ color: "var(--green)", fontWeight: 600, marginTop: 12 }}>
+                Done — {bulkDone.added} item(s) added, {bulkDone.updated} updated.
+              </p>
+            )}
+
+            <div className="confirm-modal-actions" style={{ marginTop: 18 }}>
+              <button type="button" className="btn-small" disabled={bulkImporting} onClick={() => setShowBulk(false)}>
+                {bulkDone ? "Close" : "Cancel"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

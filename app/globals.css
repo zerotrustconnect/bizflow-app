@@ -1601,8 +1601,9 @@ select.input { min-width: 0; padding-right: 10px; }
 .shop-hours-closed { padding: 0; gap: 6px; flex: 0 0 auto; }
 .shop-hours-row .input { width: auto; flex: 0 0 auto; padding: 7px 10px; }
 
-/* Vendors */
-.vendor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+/* Vendors / Customers — a stacked list (one row per contact), not a card grid. */
+.vendor-grid { display: flex; flex-direction: column; gap: 10px; }
+.vendor-card { padding: 16px 20px; }
 .vendor-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
 .vendor-name { font-size: 17px; font-weight: 800; margin: 0; }
 .vendor-stars { letter-spacing: 1px; font-size: 15px; color: var(--line); flex-shrink: 0; }
@@ -1615,7 +1616,6 @@ select.input { min-width: 0; padding-right: 10px; }
 .vendor-stat-value { font-size: 14.5px; font-weight: 800; margin: 4px 0 0; }
 .vendor-stat-value.red { color: var(--red); }
 @media (max-width: 480px) {
-  .vendor-grid { grid-template-columns: 1fr; }
   .vendor-stat-row { grid-template-columns: 1fr 1fr; row-gap: 12px; }
 }
 
