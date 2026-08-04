@@ -52,9 +52,15 @@ export default function SearchableSelect({
     if (placeholder) labels.push(placeholder);
     return labels.reduce((m, l) => Math.max(m, measureTextWidth(l)), 0);
   }, [labelsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // +50px covers the button's horizontal padding (13px*2) + chevron + gap,
-  // plus a small safety margin so measurement rounding never clips a glyph.
-  const autoWidth = maxLabelWidth ? { minWidth: Math.ceil(maxLabelWidth) + 54 + "px" } : undefined;
+  // +70px covers the button's horizontal padding (13px*2) + chevron + gap,
+  // room for a scrollbar in the open panel (long lists scroll), plus a
+  // small safety margin so measurement rounding never clips a glyph.
+  // Uses a fixed `width` (not min-width) — a min-width floor on this wrapper
+  // was getting ignored by some browsers' shrink-to-fit sizing once a
+  // 100%-width child button was involved, so the box kept resizing to
+  // whichever value was currently selected instead of staying at max width.
+  const w = maxLabelWidth ? Math.ceil(maxLabelWidth) + 70 : null;
+  const autoWidth = w ? { width: w + "px", minWidth: w + "px", flexShrink: 0, flexGrow: 0 } : undefined;
 
   useEffect(() => {
     if (!open) return;
