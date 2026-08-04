@@ -1687,8 +1687,16 @@ select.input { min-width: 0; padding-right: 10px; }
 .shop-hours-closed { padding: 0; gap: 6px; flex: 0 0 auto; }
 .shop-hours-row .input { width: auto; flex: 0 0 auto; padding: 7px 10px; }
 
-/* Vendors / Customers — a stacked list (one row per contact), not a card grid. */
-.vendor-grid { display: flex; flex-direction: column; gap: 10px; }
+/* Vendors / Customers — cards fill the available row and wrap into as
+   many columns as fit (each at least 320px), so wide screens show
+   several contacts side by side instead of one long single-file list;
+   narrow screens naturally fall back to one column per row. */
+.vendor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
 .vendor-card { padding: 16px 20px; }
 .vendor-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
 .vendor-name { font-size: 17px; font-weight: 800; margin: 0; }
