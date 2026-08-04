@@ -1908,22 +1908,24 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 
 /* ---------- v33: staff login icon (public menu header) ---------- */
-/* Deliberately quiet — same muted tone as the date text next to it, no
-   accent color — so it doesn't compete with Self Order or the view
-   toggle for a customer's attention, but is one tap away at every screen
-   size instead of only living in the footer. */
+/* Teal-tinted so it reads clearly against the dark header at a glance —
+   was too close to the header background to notice at all. Still
+   secondary in weight next to Self Order (solid amber, a customer CTA)
+   and the view toggle, since teal here echoes the same muted-accent
+   treatment already used for other non-primary selected states rather
+   than a loud call-to-action color. */
 .staff-access { position: relative; }
 .staff-access-btn {
-  width: 34px; height: 34px;
+  width: 38px; height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  color: #8fa3c0;
-  font-size: 14px;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  font-size: 16px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.staff-access-btn:hover { background: rgba(255, 255, 255, 0.12); color: #c9d6ea; }
+.staff-access-btn:hover { background: rgba(52, 211, 153, 0.26); border-color: rgba(52, 211, 153, 0.6); }
 .staff-access-scrim {
   position: fixed; inset: 0; z-index: 44; background: transparent;
 }
@@ -1943,5 +1945,5 @@ select.input { min-width: 0; padding-right: 10px; }
 .staff-access-link:hover { background: rgba(255, 255, 255, 0.08); }
 
 @media (max-width: 480px) {
-  .staff-access-btn { width: 32px; height: 32px; }
+  .staff-access-btn { width: 34px; height: 34px; font-size: 14px; }
 }
