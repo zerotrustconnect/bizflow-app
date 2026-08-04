@@ -30,6 +30,12 @@ export default function SearchableSelect({
 
   const selected = norm.find((o) => o.value === value);
 
+  // Size the closed button to fit the longest option in the list, so the
+  // currently-selected label is never cut off — instead of a fixed width
+  // that truncates whichever value happens to be longest.
+  const longest = norm.reduce((m, o) => Math.max(m, (o.label || "").length), (placeholder || "").length);
+  const autoWidth = longest ? { minWidth: `calc(${longest}ch + 50px)` } : undefined;
+
   useEffect(() => {
     if (!open) return;
     function onDocMouseDown(e) {
@@ -60,7 +66,7 @@ export default function SearchableSelect({
   }
 
   return (
-    <div className={"searchable-select " + className} ref={rootRef}>
+    <div className={"searchable-select " + className} style={autoWidth} ref={rootRef}>
       <button
         type="button"
         className={"searchable-select-btn" + (disabled ? " disabled" : "")}
