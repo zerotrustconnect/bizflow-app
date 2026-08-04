@@ -35,6 +35,23 @@ Open `.env.local` and paste in the values from step 5.
 In Firebase Console → Firestore → **Rules**, paste the contents of `firestore.rules` from this folder → Publish.
 (Menu is publicly readable so the display screen works without login; sales & expenses require your login.)
 
+### 3b. Enable Storage (needed for bill attachments)
+Bill/receipt attachments on the **CapEx** and **OpEx** screens are stored in Firebase Storage.
+Skip this step and everything else still works — only the "Attach bill" button will error.
+
+1. Firebase Console → **Storage**. If it shows *"To use Storage, upgrade your project's pricing plan"*,
+   Storage is not available on the free **Spark** plan — click **Upgrade project** and switch to
+   **Blaze** (pay-as-you-go). Blaze includes a free allowance of **5 GB stored** and **1 GB/day of
+   downloads**; a single shop's bills stay well inside it, so the expected cost is ₹0. A card is
+   required. Recommended: Project settings → **Usage and billing → Budgets & alerts** → set a small
+   monthly budget alert (e.g. ₹100) so you're notified if anything unexpected happens.
+2. Back in **Storage** → **Get started** → keep the default bucket → choose the same region as Firestore.
+3. Storage → **Rules** → paste the contents of `storage.rules` from this folder → **Publish**.
+   (The Rules tab only exists once the bucket has been created in step 2.)
+4. Copy the bucket name shown at the top of the Storage page (e.g. `bizflow-app-xxxx.firebasestorage.app`)
+   into `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` in `.env.local` **and** in Vercel's environment
+   variables, then redeploy. A missing bucket value is the most common cause of upload failures.
+
 ### 4. Run locally
 ```bash
 npm run dev
@@ -45,7 +62,8 @@ npm run dev
 ### 5. Deploy to Vercel
 1. Push this folder to a GitHub repo (e.g. `bizflow-app`).
 2. Go to https://vercel.com → **New Project** → import the repo.
-3. In *Environment Variables*, add all six `NEXT_PUBLIC_FIREBASE_*` values from `.env.local`.
+3. In *Environment Variables*, add all six `NEXT_PUBLIC_FIREBASE_*` values from `.env.local`
+   (including `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` — attachments fail without it).
 4. Deploy. Your app is live at `https://bizflow-app.vercel.app` (or similar).
 5. In Firebase Console → Authentication → **Settings → Authorized domains** → add your Vercel domain.
 
