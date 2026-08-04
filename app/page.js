@@ -5,7 +5,7 @@ import Link from "next/link";
 import { collection, doc, onSnapshot, query, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
-import { matchShop, sortForMenuBoard, sortCategories } from "@/lib/constants";
+import { matchShop, sortForMenuBoard } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 
 // Small pill toggle shown on both views — kept as one shared bit of JSX so
@@ -123,8 +123,11 @@ export default function MenuDisplay() {
   const categories = sortForMenuBoard([...new Set(visible.map((i) => i.category || "Menu"))]);
 
   // Grid view only shows in-stock items — same as the New Sale item picker.
+  // Category order matches the Self Order page (and board view): customer
+  // relevance, not alphabetical — juices/chaat/snacks first, packaged
+  // drinks/water/add-ons last.
   const available = visible.filter((i) => i.available !== false);
-  const availableCats = sortCategories([...new Set(available.map((i) => i.category || "Menu"))]);
+  const availableCats = sortForMenuBoard([...new Set(available.map((i) => i.category || "Menu"))]);
   const navGroups = [
     { key: "all", label: "All items", cats: availableCats },
     ...availableCats.map((c) => ({ key: c, label: c, cats: [c] })),
