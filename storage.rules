@@ -1,17 +1,32 @@
 rules_version = '2';
+
+// Firebase Storage rules for BizFlow bill/receipt attachments.
+//
+// Paste this whole file into: Firebase console -> Storage -> Rules -> Publish.
+//
+// NOTE: `request.resource` only exists on uploads. On read and delete it is
+// null, so a combined `allow read, write: if ... request.resource.size ...`
+// would evaluate null.size and silently deny viewing and deleting files.
+// Read / create+update / delete are therefore split out below.
 service firebase.storage {
   match /b/{bucket}/o {
-    // CapEx asset bills/receipts (PDF, Word, images) — any signed-in
-    // staff member can upload/view/delete. 50 MB cap is also enforced
-    // client-side before upload.
+
+    // CapEx asset bills (PDF, Word, images)
     match /capex-bills/{allPaths=**} {
-      allow read, write: if request.auth != null
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
         && request.resource.size < 50 * 1024 * 1024;
+      allow delete: if request.auth != null;
     }
-    // OpEx bills/receipts — same rules as CapEx above.
+
+    // OpEx expense bills — same policy as CapEx
     match /opex-bills/{allPaths=**} {
-      allow read, write: if request.auth != null
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
         && request.resource.size < 50 * 1024 * 1024;
+      allow delete: if request.auth != null;
     }
+
+    // Everything else is denied by default.
   }
 }
