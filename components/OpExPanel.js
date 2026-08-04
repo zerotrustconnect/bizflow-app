@@ -31,7 +31,7 @@ const PERIODS = [
   ["thisYear", "This year"],
   ["lastYear", "Last year"],
   ["all", "All time"],
-  ["custom", "Custom range…"],
+  ["custom", "Custom range"],
 ];
 
 const SWATCHES = ["#0f766e", "#0891b2", "#2563eb", "#7c3aed", "#d97706", "#dc2626", "#16a34a", "#db2777"];

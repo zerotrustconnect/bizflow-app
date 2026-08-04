@@ -30,7 +30,7 @@ const PERIODS = [
   ["thisYear", "This year"],
   ["lastYear", "Last year"],
   ["all", "All time"],
-  ["custom", "Custom range…"],
+  ["custom", "Custom range"],
 ];
 
 function toDateStr(ts) {

@@ -26,7 +26,7 @@ export default function SearchableSelect({
   onChange,
   extraOption,
   onExtra,
-  placeholder = "Select…",
+  placeholder = "Select",
   disabled = false,
   className = "",
 }) {
