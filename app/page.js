@@ -32,6 +32,40 @@ function ViewToggle({ view, setView }) {
   );
 }
 
+// Subtle staff-only entry point, next to the view toggle so it's reachable
+// without scrolling to the footer — but small and low-contrast enough that
+// customers browsing the menu don't mistake it for something they need.
+// The footer's "Owner login · Shopkeeper login" links stay as-is too.
+function StaffAccess() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="staff-access">
+      <button
+        type="button"
+        className="staff-access-btn"
+        aria-label="Staff login"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        🔒
+      </button>
+      {open && (
+        <>
+          <div className="staff-access-scrim" onClick={() => setOpen(false)} />
+          <div className="staff-access-panel" role="menu">
+            <Link href="/login?as=owner" className="staff-access-link" role="menuitem">
+              👤 Owner login
+            </Link>
+            <Link href="/login?as=shopkeeper" className="staff-access-link" role="menuitem">
+              🧑‍🍳 Shopkeeper login
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // Single header template shared, unchanged, by both views — the board view's
 // original markup, reused as-is for the grid view too, so the two can never
 // visually drift apart again.
@@ -51,6 +85,7 @@ function MenuHeader({ shopLogo, shopName, shopHours, view, pickView, selectedSho
         </div>
         <div className="row" style={{ gap: 18 }}>
           <ViewToggle view={view} setView={pickView} />
+          <StaffAccess />
           <Link href={selectedShop ? "/order?shop=" + selectedShop : "/order"} className="self-order-btn">
             🛒 Self Order
           </Link>

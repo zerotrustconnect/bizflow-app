@@ -1893,3 +1893,42 @@ select.input { min-width: 0; padding-right: 10px; }
     width: 100%;
   }
 }
+
+/* ---------- v33: staff login icon (public menu header) ---------- */
+/* Deliberately quiet — same muted tone as the date text next to it, no
+   accent color — so it doesn't compete with Self Order or the view
+   toggle for a customer's attention, but is one tap away at every screen
+   size instead of only living in the footer. */
+.staff-access { position: relative; }
+.staff-access-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #8fa3c0;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.staff-access-btn:hover { background: rgba(255, 255, 255, 0.12); color: #c9d6ea; }
+.staff-access-scrim {
+  position: fixed; inset: 0; z-index: 44; background: transparent;
+}
+.staff-access-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 45;
+  background: #111b2b; border: 1px solid #22314a; border-radius: 12px;
+  padding: 6px; min-width: 180px; max-width: calc(100vw - 32px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.staff-access-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 8px;
+  color: #f3f6fb; font-size: 13.5px; font-weight: 600;
+  text-decoration: none; white-space: nowrap;
+}
+.staff-access-link:hover { background: rgba(255, 255, 255, 0.08); }
+
+@media (max-width: 480px) {
+  .staff-access-btn { width: 32px; height: 32px; }
+}
