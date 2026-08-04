@@ -1372,6 +1372,16 @@ select.input { min-width: 0; padding-right: 10px; }
 .capex-attach-preview {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
 }
+/* Live upload feedback — without it a slow or failing upload looked like
+   a frozen button with no indication anything was happening. */
+.upload-progress { margin-top: 12px; }
+.upload-progress-bar {
+  height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden;
+}
+.upload-progress-bar span {
+  display: block; height: 100%; background: var(--brand);
+  border-radius: 4px; transition: width 0.2s ease;
+}
 .capex-attach-chip {
   display: inline-flex; align-items: center; gap: 6px;
   background: #f8fafc; border: 1px solid var(--line); border-radius: 999px;

@@ -15,7 +15,7 @@ import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
 import SearchableSelect from "@/components/SearchableSelect";
 import {
-  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes,
+  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes, describeStorageError,
 } from "@/lib/attachments";
 
 function todayStr() {
@@ -46,6 +46,8 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [uploadNote, setUploadNote] = useState("");
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
 
@@ -161,12 +163,20 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
       if (pendingFiles.length) {
         setUploading(true);
         const uploaded = [];
-        for (const f of pendingFiles) {
-          uploaded.push(await uploadAttachment(f, `capex-bills/${shopId || "_default"}/${assetId}`));
+        for (let i = 0; i < pendingFiles.length; i++) {
+          const f = pendingFiles[i];
+          setUploadNote(
+            (pendingFiles.length > 1 ? `File ${i + 1} of ${pendingFiles.length}: ` : "") + f.name
+          );
+          uploaded.push(
+            await uploadAttachment(f, `capex-bills/${shopId || "_default"}/${assetId}`, setUploadPct)
+          );
         }
         const finalAttachments = [...(editId ? keptAttachments : []), ...uploaded];
         await updateDoc(doc(db, "capexAssets", assetId), { attachments: finalAttachments });
         setUploading(false);
+        setUploadPct(0);
+        setUploadNote("");
       }
 
       // Clean up any attachments the user removed during this edit — after
@@ -180,15 +190,14 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
       // eslint-disable-next-line no-console
       console.error("CapEx save failed:", err);
       setUploading(false);
+      setUploadPct(0);
+      setUploadNote("");
       const code = err?.code || "";
       setError(
         code === "permission-denied"
           ? "Couldn't save — Firestore rules for the new CapEx feature haven't been deployed yet. Run \"firebase deploy --only firestore:rules\" and try again."
-          : code === "storage/unauthorized" || code === "storage/unauthenticated"
-          ? "Couldn't upload the attachment — Storage rules haven't been published yet. Publish storage.rules in the Firebase console (Storage → Rules) and try again."
-          : code.startsWith("storage/") || String(err?.message || "").includes("Storage")
-          ? "Couldn't upload the attachment: " + (err?.message || code || "unknown Storage error") +
-            " — check that Firebase Storage is enabled for this project (Firebase console → Storage → Get started) and that storage.rules has been published."
+          : code.startsWith("storage/") || /timed out/i.test(String(err?.message || ""))
+          ? describeStorageError(err)
           : "Couldn't save: " + (err?.message || "unknown error")
       );
     }
@@ -344,9 +353,19 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
             <p className="muted" style={{ fontSize: 11, marginTop: 4 }}>PDF, Word, or image — max 50 MB each</p>
           </div>
           <div style={{ alignSelf: "flex-end" }}>
-            <button className="btn" disabled={busy}>{uploading ? "Uploading…" : busy ? "Saving…" : editId ? "✓ Update" : "Add asset"}</button>
+            <button className="btn" disabled={busy}>
+              {uploading ? `Uploading ${uploadPct}%` : busy ? "Saving…" : editId ? "✓ Update" : "Add asset"}
+            </button>
           </div>
         </form>
+        {uploading && (
+          <div className="upload-progress">
+            <div className="upload-progress-bar"><span style={{ width: uploadPct + "%" }} /></div>
+            <p className="muted" style={{ fontSize: 11.5, marginTop: 5 }}>
+              Uploading {uploadNote} — {uploadPct}%
+            </p>
+          </div>
+        )}
 
         {(keptAttachments.length > 0 || pendingFiles.length > 0) && (
           <div className="capex-attach-preview">

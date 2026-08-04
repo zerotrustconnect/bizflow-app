@@ -14,7 +14,7 @@ import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
 import CategoryManager from "@/components/CategoryManager";
 import {
-  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes,
+  validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes, describeStorageError,
 } from "@/lib/attachments";
 
 const CATEGORIES = EXPENSE_CATEGORIES;
@@ -62,6 +62,8 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
   const [recurring, setRecurring] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [uploadNote, setUploadNote] = useState("");
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState("");
 
@@ -257,12 +259,20 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
       if (pendingFiles.length) {
         setUploading(true);
         const uploaded = [];
-        for (const f of pendingFiles) {
-          uploaded.push(await uploadAttachment(f, `opex-bills/${shopId || "_default"}/${expenseId}`));
+        for (let i = 0; i < pendingFiles.length; i++) {
+          const f = pendingFiles[i];
+          setUploadNote(
+            (pendingFiles.length > 1 ? `File ${i + 1} of ${pendingFiles.length}: ` : "") + f.name
+          );
+          uploaded.push(
+            await uploadAttachment(f, `opex-bills/${shopId || "_default"}/${expenseId}`, setUploadPct)
+          );
         }
         const finalAttachments = [...(editId ? keptAttachments : []), ...uploaded];
         await updateDoc(doc(db, "expenses", expenseId), { attachments: finalAttachments });
         setUploading(false);
+        setUploadPct(0);
+        setUploadNote("");
       }
 
       // Clean up any attachments the user removed during this edit — after
@@ -276,13 +286,12 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
       // eslint-disable-next-line no-console
       console.error("OpEx save failed:", err);
       setUploading(false);
+      setUploadPct(0);
+      setUploadNote("");
       const code = err?.code || "";
       setError(
-        code === "storage/unauthorized" || code === "storage/unauthenticated"
-          ? "Couldn't upload the attachment — Storage rules haven't been published yet. Publish storage.rules in the Firebase console (Storage → Rules) and try again."
-          : code.startsWith("storage/") || String(err?.message || "").includes("Storage")
-          ? "Couldn't upload the attachment: " + (err?.message || code || "unknown Storage error") +
-            " — check that Firebase Storage is enabled for this project (Firebase console → Storage → Get started) and that storage.rules has been published."
+        code.startsWith("storage/") || /timed out/i.test(String(err?.message || ""))
+          ? describeStorageError(err)
           : "Couldn't save: " + (err?.message || "unknown error")
       );
     }
@@ -378,9 +387,19 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
             </label>
           </div>
           <div style={{ alignSelf: "flex-end" }}>
-            <button className="btn" disabled={busy}>{uploading ? "Uploading…" : busy ? "Saving…" : editId ? "✓ Update" : "Add Expense"}</button>
+            <button className="btn" disabled={busy}>
+              {uploading ? `Uploading ${uploadPct}%` : busy ? "Saving…" : editId ? "✓ Update" : "Add Expense"}
+            </button>
           </div>
         </form>
+        {uploading && (
+          <div className="upload-progress">
+            <div className="upload-progress-bar"><span style={{ width: uploadPct + "%" }} /></div>
+            <p className="muted" style={{ fontSize: 11.5, marginTop: 5 }}>
+              Uploading {uploadNote} — {uploadPct}%
+            </p>
+          </div>
+        )}
         {fileError && <p className="error">⚠️ {fileError}</p>}
         {(keptAttachments.length > 0 || pendingFiles.length > 0) && (
           <div className="capex-attach-preview">
