@@ -100,16 +100,20 @@ select.input { min-width: 0; padding-right: 10px; }
   min-height: 100vh;
   background: #0d1521;
   color: #f3f6fb;
-  padding: 32px 40px;
+}
+/* Fixed/sticky header — stays on screen while the menu list scrolls
+   underneath, on both the board view and the grid view below. */
+.menu-header-sticky {
+  position: sticky; top: 0; z-index: 40;
+  background: #0d1521; border-bottom: 2px solid #22314a;
 }
 .menu-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2px solid #22314a;
-  padding-bottom: 16px;
-  margin-bottom: 28px;
+  align-items: center;
+  padding: 18px 40px;
 }
+.menu-screen-body { padding: 28px 40px 40px; }
 .menu-title { font-size: 44px; font-weight: 800; letter-spacing: 1px; }
 .menu-title span { color: #34d399; }
 .menu-date { font-size: 20px; color: #8fa3c0; }
@@ -151,18 +155,30 @@ select.input { min-width: 0; padding-right: 10px; }
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 .menu-view-btn.active { background: var(--brand); color: #fff; opacity: 1; }
-.menu-grid-page { min-height: 100vh; background: var(--bg); padding: 24px 28px 40px; }
+.menu-grid-page { min-height: 100vh; background: var(--bg); }
+/* Fixed/sticky header, matching the board view's behaviour. */
+.menu-grid-header-sticky {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
 .menu-grid-header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+  padding: 14px 28px;
 }
+.menu-grid-body { padding: 24px 28px 40px; }
 .menu-grid-header .menu-title { font-size: 26px; color: var(--ink); }
 .menu-grid-header .menu-title span { color: var(--brand); }
 .menu-grid-page .menu-view-toggle { background: var(--card); border: 1px solid var(--line); }
 .menu-grid-page .menu-view-btn { color: var(--muted); }
 .menu-grid-page .menu-view-btn.active { color: #fff; }
 .menu-logo.light { border: 1px solid var(--line); }
+/* The category sidebar is itself sticky (see .kiosk-sidebar) so it stays
+   visible while the item grid scrolls — offset it below the now-fixed
+   page header instead of the viewport top, so the two don't overlap. */
+.menu-grid-body .kiosk-sidebar { top: 96px; }
 @media (max-width: 640px) {
-  .menu-grid-page { padding: 16px 14px 32px; }
+  .menu-grid-header { padding: 12px 14px; }
+  .menu-grid-body { padding: 16px 14px 32px; }
   .menu-grid-header .menu-title { font-size: 21px; }
 }
 
@@ -930,8 +946,8 @@ select.input { min-width: 0; padding-right: 10px; }
   .admin-topbar .logo { font-size: 16px; }
 
   /* Public menu board: built for a big screen — shrink it down for a phone. */
-  .menu-screen { padding: 18px 16px 40px; }
-  .menu-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 12px; margin-bottom: 18px; }
+  .menu-screen-body { padding: 18px 16px 40px; }
+  .menu-header { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 16px; }
   .menu-title { font-size: 28px; }
   .menu-date { font-size: 14px; }
   .menu-grid { columns: 1; column-gap: 0; }
