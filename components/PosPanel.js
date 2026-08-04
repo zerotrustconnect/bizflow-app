@@ -10,6 +10,7 @@ import { inr, tsToDate } from "@/lib/format";
 import { matchShop, sortCategories, normalizePayMethod } from "@/lib/constants";
 import { resolveAutoImage } from "@/lib/autoImage";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { saleSuccessMessage } from "@/lib/saleMessages";
 
 function todayStr() {
   const d = new Date();
@@ -24,7 +25,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const [saleDate, setSaleDate] = useState(todayStr());
   const [pendingOrders, setPendingOrders] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState("");
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
 
@@ -101,7 +102,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const total = Math.round((subtotal + tax) * 100) / 100;
 
   function tap(item) {
-    setSaved(false);
+    setSaved("");
     setCart((c) => {
       const prev = c[item.id];
       return {
@@ -145,7 +146,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart(c);
     setPayment(normalizePayMethod(sale.paymentMethod));
     setEditId(sale.id);
-    setSaved(false);
+    setSaved("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -211,6 +212,8 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
       category: l.category,
       variant: l.variant,
     }));
+    const wasEdit = !!editId;
+    let backdated = false;
     if (editId) {
       await updateDoc(doc(db, "sales", editId), {
         items: payloadItems,
@@ -222,7 +225,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
       });
       setEditId(null);
     } else {
-      const backdated = role === "owner" && saleDate !== todayStr();
+      backdated = role === "owner" && saleDate !== todayStr();
       await addDoc(collection(db, "sales"), {
         items: payloadItems,
         subtotal,
@@ -238,8 +241,28 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     }
     setCart({});
     setBusy(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+
+    // Warm, low-key confirmation message — rotated by today's sale count /
+    // running total rather than a static "Saved!" every time. Computed from
+    // todaySales as it stood *before* this sale (state from the listener
+    // hasn't caught up to this write yet), so this sale's own count/total
+    // is added in explicitly.
+    if (wasEdit) {
+      setSaved("Sale updated.");
+    } else if (backdated) {
+      setSaved(`Sale recorded for ${saleDate}.`);
+    } else {
+      const shopSalesToday = todaySales.filter((s) => matchShop(s.shopId, shopId, defaultShopId));
+      const previousTotal = shopSalesToday.reduce((s, x) => s + (x.total || 0), 0);
+      setSaved(
+        saleSuccessMessage({
+          count: shopSalesToday.length + 1,
+          totalToday: previousTotal + total,
+          previousTotal,
+        })
+      );
+    }
+    setTimeout(() => setSaved(""), 3500);
   }
 
   const myPending = pendingOrders.filter((o) => matchShop(o.shopId, shopId, defaultShopId));
@@ -439,7 +462,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           <button className="btn" style={{ width: "100%" }} disabled={busy || lines.length === 0} onClick={recordSale}>
             {busy ? "Saving…" : editId ? "✓ Update sale (" + payment + ")" : "✓ Record sale (" + payment + ")"}
           </button>
-          {saved && <p style={{ color: "var(--green)", marginTop: 8, fontWeight: 600 }}>Saved!</p>}
+          {saved && <p style={{ color: "var(--green)", marginTop: 8, fontWeight: 600 }}>{saved}</p>}
         </div>
       </div>
     </div>
