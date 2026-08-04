@@ -152,22 +152,35 @@ export default function AdminPage() {
 
   return (
     <div>
+      {/* Only the logo/name/role badge stay pinned on mobile and tablet —
+          the shop picker, "View menu screen"/"Sign out" and the tab row
+          used to be stuck up there too, permanently eating screen space.
+          This strip is always sticky (all breakpoints); everything else
+          lives in .admin-topbar-secondary below, which is only sticky on
+          desktop (see CSS) and scrolls away normally on mobile/tablet. */}
       <div className="admin-header-sticky">
+        <div className="admin-topbar admin-topbar-brand">
+          <div className="admin-topbar-brand-row">
+            <div className="logo">
+              {currentShop?.logo ? (
+                <img className="logo-mark logo-mark-img" src={currentShop.logo} alt="Logo" />
+              ) : (
+                <span className="logo-mark">🧃</span>
+              )}
+              Juice &amp; <span>Chaat</span> Junction
+            </div>
+            <span className="topbar-divider" />
+            <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
+              {isSuper ? "👑 Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-topbar-secondary">
         <div className="admin-topbar">
           <div className="admin-topbar-top">
             <div className="row admin-brand-group">
-              <div className="logo">
-                {currentShop?.logo ? (
-                  <img className="logo-mark logo-mark-img" src={currentShop.logo} alt="Logo" />
-                ) : (
-                  <span className="logo-mark">🧃</span>
-                )}
-                Juice &amp; <span>Chaat</span> Junction
-              </div>
-              <span className="topbar-divider" />
-              <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
-                {isSuper ? "👑 Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
-              </span>
               {shops.length > 0 && (
                 <SearchableSelect
                   className="shop-select"

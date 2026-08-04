@@ -247,17 +247,44 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 
 /* ---------- Admin ---------- */
-/* One solid dark header — brand row + tab nav both live inside the same
-   navy block, pinned flush to the top of the viewport. Nothing sits above
-   or between them, so scrolled content can never peek through. */
+/* Sticky header, split into two independent pieces:
+   - .admin-header-sticky (logo + shop name + role badge) is sticky at
+     every screen size — a small, permanent strip.
+   - .admin-topbar-secondary (shop picker, view-menu/sign-out, tab row) is
+     only sticky on desktop, where it stacks directly under the brand
+     strip (see the min-width:1025px rule below matching its `top` offset
+     to the brand row's fixed height). On mobile/tablet it's static and
+     scrolls away normally, so the pinned area stays to just the badge
+     strip instead of permanently covering a third of a phone screen. */
 .admin-header-sticky {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 42;
+}
+.admin-topbar-secondary {
+  position: static;
+}
+@media (min-width: 1025px) {
+  .admin-topbar-secondary {
+    position: sticky;
+    top: 60px; /* matches .admin-topbar-brand-row's min-height below */
+    z-index: 41;
+  }
 }
 .admin-topbar {
   background: linear-gradient(180deg, #0f172a 0%, #111c33 100%);
   color: #fff;
+}
+.admin-topbar-brand-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 24px;
+  max-width: 1160px;
+  margin: 0 auto;
+  min-height: 60px;
+  box-sizing: border-box;
 }
 .admin-topbar-top {
   display: flex;
@@ -986,6 +1013,7 @@ select.input { min-width: 0; padding-right: 10px; }
   .section-title { font-size: 15.5px; margin: 18px 0 10px; }
 
   .admin-topbar-top { padding: 12px 16px; }
+  .admin-topbar-brand-row { padding: 12px 16px; min-height: 54px; }
   .admin-topbar .logo { font-size: 16px; }
 
   /* Public menu board: built for a big screen — shrink it down for a phone. */
