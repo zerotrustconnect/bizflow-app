@@ -11,21 +11,23 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [who, setWho] = useState("");
+  const [who, setWho] = useState("owner");
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("as");
     if (p === "owner" || p === "shopkeeper") setWho(p);
   }, []);
 
-  const title =
-    who === "owner" ? "Owner Login" : who === "shopkeeper" ? "Shopkeeper Login" : "Juice & Chaat Junction";
+  function pickWho(role) {
+    setWho(role);
+    // Keeps ?as=owner/shopkeeper shareable/refreshable without a full
+    // navigation — router.replace() doesn't reload the page.
+    router.replace("/login?as=" + role);
+  }
+
+  const title = who === "owner" ? "Owner Login" : "Shopkeeper Login";
   const sub =
-    who === "owner"
-      ? "Sign in with your owner account"
-      : who === "shopkeeper"
-      ? "Sign in with your shopkeeper account"
-      : "Sign in to manage your shop";
+    who === "owner" ? "Sign in with your owner account" : "Sign in with your shopkeeper account";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -43,6 +45,26 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <div className="login-card">
+        <div className="role-toggle" role="tablist" aria-label="Sign in as">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={who === "owner"}
+            className={"role-toggle-btn" + (who === "owner" ? " active" : "")}
+            onClick={() => pickWho("owner")}
+          >
+            Owner
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={who === "shopkeeper"}
+            className={"role-toggle-btn" + (who === "shopkeeper" ? " active" : "")}
+            onClick={() => pickWho("shopkeeper")}
+          >
+            Shopkeeper
+          </button>
+        </div>
         <h1>{title}</h1>
         <p className="sub">{sub}</p>
         <form onSubmit={handleSubmit}>
@@ -59,13 +81,6 @@ export default function LoginPage() {
           </button>
           {error && <p className="error">{error}</p>}
         </form>
-        <p className="muted" style={{ marginTop: 16, textAlign: "center" }}>
-          {who === "shopkeeper" ? (
-            <a href="/login?as=owner">Owner? Sign in here</a>
-          ) : (
-            <a href="/login?as=shopkeeper">Shopkeeper? Sign in here</a>
-          )}
-        </p>
       </div>
     </div>
   );

@@ -203,7 +203,13 @@ select.input { min-width: 0; padding-right: 10px; }
 
 /* ---------- Login ---------- */
 .login-wrap {
+  /* 100dvh (dynamic viewport height) shrinks with the on-screen keyboard on
+     mobile, unlike 100vh which stays at the full screen height and lets a
+     vertically-centered card get pushed out of view once the keyboard
+     opens. Older browsers without dvh support just keep the 100vh line
+     above as a fallback. */
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,6 +227,24 @@ select.input { min-width: 0; padding-right: 10px; }
 .login-card h1 { font-size: 26px; margin-bottom: 4px; }
 .login-card .sub { color: var(--muted); margin-bottom: 24px; }
 .login-card form > div { margin-bottom: 16px; }
+
+.role-toggle {
+  display: flex; gap: 6px; margin-bottom: 20px;
+  background: #f1f5f9; padding: 4px; border-radius: 10px;
+}
+.role-toggle-btn {
+  flex: 1; background: transparent; border: none; border-radius: 8px;
+  padding: 10px 0; font-weight: 700; font-size: 13.5px; color: var(--muted);
+  min-height: 40px;
+}
+.role-toggle-btn.active { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 3px rgba(15,23,42,0.12); }
+
+@media (max-width: 480px) {
+  /* Top-align instead of dead-center on short/mobile viewports — with the
+     card pinned near the top, a keyboard opening underneath it can't push
+     it (or anything in it) out of view the way centering can. */
+  .login-wrap { align-items: flex-start; padding-top: 40px; }
+}
 
 /* ---------- Admin ---------- */
 /* One solid dark header — brand row + tab nav both live inside the same
