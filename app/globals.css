@@ -368,16 +368,20 @@ select.input { min-width: 0; padding-right: 10px; }
   width: fit-content;
 }
 .filter-bar {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px 12px;
   align-items: end;
 }
-.filter-bar .f { min-width: 0; }
+/* Flexbox instead of grid: a dropdown's width is now fixed to fit its
+   longest option (see SearchableSelect.js), which could be wider than a
+   fixed grid track and overflow/overlap the next column. Flex-wrap moves
+   a field to the next line as a whole instead of letting it collide. */
+.filter-bar .f { flex: 1 1 170px; min-width: 170px; }
 .filter-bar .f .input { width: 100%; }
-.filter-bar .f-wide { grid-column: span 2; min-width: 0; }
+.filter-bar .f-wide { flex: 1 1 340px; min-width: 0; }
 @media (max-width: 460px) {
-  .filter-bar .f-wide { grid-column: span 1; min-width: 0; }
+  .filter-bar .f-wide { flex: 1 1 100%; min-width: 0; }
   .filter-bar .f-wide .switch-row span span,
   .filter-bar .f-wide .switch-row span div { white-space: normal !important; }
 }
@@ -904,7 +908,7 @@ select.input { min-width: 0; padding-right: 10px; }
   .pos-items { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .order-token { font-size: 32px; letter-spacing: 2px; }
   .day-chips .chip { padding: 7px 12px; font-size: 14px; }
-  .filter-bar { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+  .filter-bar .f { flex-basis: 135px; min-width: 135px; }
 }
 
 @media (max-width: 460px) {
@@ -1238,11 +1242,11 @@ select.input { min-width: 0; padding-right: 10px; }
 /* ---------- v23: Purchases screen redesign (category → item flow) ---------- */
 .pim-purchase-card { padding: 24px; border-radius: 18px; }
 .pim-flow-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 16px; margin-bottom: 20px; align-items: start;
+  display: flex; flex-wrap: wrap;
+  gap: 16px; margin-bottom: 20px; align-items: flex-start;
 }
-.pim-field { min-width: 0; }
-.pim-field-sm { min-width: 0; }
+.pim-field { flex: 1 1 190px; min-width: 190px; }
+.pim-field-sm { flex: 1 1 140px; min-width: 140px; }
 .pim-save-btn {
   width: 100%; padding: 15px; font-size: 15.5px; border-radius: 12px;
   margin-top: 4px;
