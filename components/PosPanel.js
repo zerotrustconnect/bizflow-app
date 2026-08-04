@@ -33,6 +33,11 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const savedTimer = useRef(null);
   const celebrationTimer = useRef(null);
   const feedbackRef = useRef(null);
+  const cartCardRef = useRef(null);
+
+  function scrollToCart() {
+    cartCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
 
@@ -470,7 +475,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           )}
         </div>
 
-        <div className="card">
+        <div className="card" ref={cartCardRef}>
           <p className="section-title" style={{ margin: "0 0 8px" }}>
             {editId ? "Editing sale" : "Current order"}
           </p>
@@ -566,6 +571,28 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           </div>
         </div>
       </div>
+
+      {/* Mobile/tablet only (see CSS): the Current Order card sits below the
+          full item grid, which made it easy to lose track of what's already
+          in the cart while browsing. This mini bar stays pinned above the
+          bottom nav whenever there's something in the cart — tap it to jump
+          straight to the cart, or tap "Record sale" to record without
+          scrolling at all. Desktop already shows the cart in the sidebar at
+          all times, so the bar is hidden there. */}
+      {lines.length > 0 && (
+        <button type="button" className="mini-cart-bar" onClick={scrollToCart}>
+          <span className="mini-cart-info">
+            <span className="mini-cart-count">{lines.reduce((s, [, l]) => s + l.qty, 0)} item{lines.reduce((s, [, l]) => s + l.qty, 0) === 1 ? "" : "s"}</span>
+            <span className="mini-cart-total">{inr(total)}</span>
+          </span>
+          <span
+            className="mini-cart-action"
+            onClick={(e) => { e.stopPropagation(); if (!busy) recordSale(); }}
+          >
+            {busy ? "Saving…" : "Record sale ›"}
+          </span>
+        </button>
+      )}
     </div>
   );
 }
