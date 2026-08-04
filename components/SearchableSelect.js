@@ -1,19 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-
-// Matches the button's actual rendered font (.searchable-select-btn in
-// globals.css) — used to measure label widths in pixels so the closed
-// button can be sized precisely, instead of a rough "ch" unit guess that
-// drifts when a wrapper class sets a different font-size than the button.
-const BTN_FONT = '600 15px "Segoe UI", system-ui, -apple-system, sans-serif';
-let measureCtx = null;
-function measureTextWidth(text) {
-  if (typeof document === "undefined") return text.length * 9; // SSR fallback
-  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
-  measureCtx.font = BTN_FONT;
-  return measureCtx.measureText(text).width;
-}
+import { useEffect, useRef, useState } from "react";
 
 // A tablet-friendly searchable dropdown — behaves like a native <select>
 // but shows a filter box once opened, so a list of dozens of items stays
@@ -21,6 +8,14 @@ function measureTextWidth(text) {
 // raw `value` even if it isn't in `options` (keeps old records readable —
 // e.g. editing a purchase whose item was later renamed or removed from the
 // catalog).
+//
+// Sizing: the button renders a hidden "sizer" copy of every option label
+// stacked in the same CSS grid cell as the visible value. Because grid
+// tracks size to their widest item, the button's intrinsic width always
+// equals the longest option — measured by the browser with the real font,
+// so the selected value can never be truncated and the box never resizes
+// when the selection changes. See .searchable-select-value-wrap in
+// globals.css.
 //
 // options: [{ value, label }] or plain strings
 // extraOption: optional trailing row (e.g. "➕ Manage categories") that
@@ -42,25 +37,6 @@ export default function SearchableSelect({
   const inputRef = useRef(null);
 
   const selected = norm.find((o) => o.value === value);
-
-  // Size the closed button to fit the longest option in the list — pixel-
-  // measured, not estimated — so the button starts at (and stays at) its
-  // maximum width and never truncates whichever value ends up selected.
-  const labelsKey = norm.map((o) => o.label).join("") + "" + (placeholder || "");
-  const maxLabelWidth = useMemo(() => {
-    const labels = norm.map((o) => o.label || "");
-    if (placeholder) labels.push(placeholder);
-    return labels.reduce((m, l) => Math.max(m, measureTextWidth(l)), 0);
-  }, [labelsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // +70px covers the button's horizontal padding (13px*2) + chevron + gap,
-  // room for a scrollbar in the open panel (long lists scroll), plus a
-  // small safety margin so measurement rounding never clips a glyph.
-  // Uses a fixed `width` (not min-width) — a min-width floor on this wrapper
-  // was getting ignored by some browsers' shrink-to-fit sizing once a
-  // 100%-width child button was involved, so the box kept resizing to
-  // whichever value was currently selected instead of staying at max width.
-  const w = maxLabelWidth ? Math.ceil(maxLabelWidth) + 70 : null;
-  const autoWidth = w ? { width: w + "px", minWidth: w + "px", flexShrink: 0, flexGrow: 0 } : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -92,15 +68,25 @@ export default function SearchableSelect({
   }
 
   return (
-    <div className={"searchable-select " + className} style={autoWidth} ref={rootRef}>
+    <div className={"searchable-select " + className} ref={rootRef}>
       <button
         type="button"
         className={"searchable-select-btn" + (disabled ? " disabled" : "")}
         disabled={disabled}
         onClick={toggle}
       >
-        <span className={"searchable-select-value" + (selected || value ? "" : " muted")}>
-          {selected ? selected.label : value || placeholder}
+        <span className="searchable-select-value-wrap">
+          <span className={"searchable-select-value" + (selected || value ? "" : " muted")}>
+            {selected ? selected.label : value || placeholder}
+          </span>
+          {/* Invisible width sizers — never shown, but they set the track
+              width to the longest label so nothing is ever cut off. */}
+          <span className="searchable-select-sizer" aria-hidden="true">{placeholder}</span>
+          {norm.map((o) => (
+            <span className="searchable-select-sizer" aria-hidden="true" key={"sz-" + o.value}>
+              {o.label}
+            </span>
+          ))}
         </span>
         <span className="searchable-select-chevron">▾</span>
       </button>

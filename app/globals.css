@@ -79,6 +79,12 @@ input, select { font: inherit; line-height: 1.3; }
 select.input { min-width: 0; padding-right: 10px; }
 .label { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; display: block; letter-spacing: 0.2px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* Form fields in .row wrappers carry inline `minWidth` values (e.g. 150px)
+   that predate the auto-sizing dropdowns. When such a wrapper holds a
+   dropdown, that fixed floor can be narrower than the dropdown's longest
+   option, letting it overflow and overlap the neighbouring field — so
+   widen the wrapper to its content instead and let the row wrap. */
+.row > *:has(> .searchable-select) { min-width: max-content !important; }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .link-btn {
   background: none; border: none; padding: 0;
@@ -377,7 +383,11 @@ select.input { min-width: 0; padding-right: 10px; }
    longest option (see SearchableSelect.js), which could be wider than a
    fixed grid track and overflow/overlap the next column. Flex-wrap moves
    a field to the next line as a whole instead of letting it collide. */
-.filter-bar .f { flex: 1 1 170px; min-width: 170px; }
+/* No explicit min-width: a flex item's default `min-width: auto` resolves
+   to its content-based minimum, which respects the dropdown's
+   min-width:max-content inside. Hard-coding a smaller px min-width here
+   would let the box shrink under its content and overlap the next field. */
+.filter-bar .f { flex: 1 1 170px; }
 .filter-bar .f .input { width: 100%; }
 .filter-bar .f-wide { flex: 1 1 340px; min-width: 0; }
 @media (max-width: 460px) {
@@ -908,7 +918,7 @@ select.input { min-width: 0; padding-right: 10px; }
   .pos-items { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .order-token { font-size: 32px; letter-spacing: 2px; }
   .day-chips .chip { padding: 7px 12px; font-size: 14px; }
-  .filter-bar .f { flex-basis: 135px; min-width: 135px; }
+  .filter-bar .f { flex-basis: 135px; }
 }
 
 @media (max-width: 460px) {
@@ -1106,9 +1116,11 @@ select.input { min-width: 0; padding-right: 10px; }
 .dash-select-sm { border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; }
 .analytics-select { width: auto; flex: 0 0 auto; }
 .settings-select-sm { width: auto; flex: 0 0 auto; }
-.menu-row-select-sm { width: 92px; }
+/* min-width (not width) so these in-table pickers still grow to fit a long
+   option rather than clipping it. */
+.menu-row-select-sm { min-width: 92px; }
 .menu-row-select-sm .searchable-select-btn { padding: 7px 8px; font-size: 13px; }
-.menu-row-select-md { width: 200px; }
+.menu-row-select-md { min-width: 200px; }
 .menu-row-select-md .searchable-select-btn { padding: 8px 10px; font-size: 13.5px; }
 .dash-new-sale { white-space: nowrap; flex-shrink: 0; }
 
@@ -1208,7 +1220,12 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 
 /* ---------- v23: searchable dropdown (Category/Item pickers) ---------- */
-.searchable-select { position: relative; }
+/* min-width: max-content makes the wrapper (and therefore every flex/grid
+   parent it sits in) reserve at least the button's full intrinsic width,
+   so a long option is never squeezed into an ellipsis. Combined with
+   flex-wrap on the parent rows, a field that no longer fits moves to the
+   next line instead of overlapping its neighbour. */
+.searchable-select { position: relative; min-width: max-content; }
 .searchable-select-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center;
   gap: 8px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px;
@@ -1218,10 +1235,17 @@ select.input { min-width: 0; padding-right: 10px; }
 .searchable-select-btn:hover { border-color: #cbd5e1; }
 .searchable-select-btn:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
 .searchable-select-btn.disabled { opacity: 0.55; cursor: not-allowed; background: #f8fafc; }
+/* All children share one grid cell, so the track sizes itself to the
+   widest of them — the hidden sizers hold the box open to fit the longest
+   option, and the visible value sits on top of them. */
+.searchable-select-value-wrap { display: grid; }
+.searchable-select-value-wrap > * { grid-area: 1 / 1; white-space: nowrap; }
 .searchable-select-value { white-space: nowrap; }
+.searchable-select-sizer { visibility: hidden; height: 0; overflow: hidden; pointer-events: none; }
 .searchable-select-chevron { color: var(--muted); font-size: 12px; flex-shrink: 0; }
 .searchable-select-panel {
-  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+  position: absolute; top: calc(100% + 6px); left: 0; right: auto; z-index: 30;
+  min-width: 100%; width: max-content; max-width: min(420px, 92vw);
   background: #fff; border: 1px solid var(--line); border-radius: 14px;
   box-shadow: 0 16px 32px rgba(15, 23, 42, 0.16); padding: 8px;
   display: flex; flex-direction: column; max-height: 340px;
@@ -1239,14 +1263,32 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .searchable-select-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 13.5px; }
 
+/* Small screens: a dropdown sized to its longest option can be wider than
+   the viewport. Rather than truncate the value (never acceptable), give
+   the field the full row and let the text wrap onto a second line, so the
+   complete value stays readable. Sizers are dropped here so they can't
+   force a width wider than the screen. */
+@media (max-width: 560px) {
+  .filter-bar .f,
+  .filter-bar .f-wide,
+  .pim-field,
+  .pim-field-sm { flex: 1 1 100%; }
+  .row > *:has(> .searchable-select) { min-width: 100% !important; }
+  .searchable-select { min-width: 0; width: 100%; }
+  .searchable-select-sizer { display: none; }
+  .searchable-select-value { white-space: normal; overflow-wrap: anywhere; }
+  .searchable-select-value-wrap > * { white-space: normal; }
+  .searchable-select-panel { max-width: 92vw; }
+}
+
 /* ---------- v23: Purchases screen redesign (category → item flow) ---------- */
 .pim-purchase-card { padding: 24px; border-radius: 18px; }
 .pim-flow-grid {
   display: flex; flex-wrap: wrap;
   gap: 16px; margin-bottom: 20px; align-items: flex-start;
 }
-.pim-field { flex: 1 1 190px; min-width: 190px; }
-.pim-field-sm { flex: 1 1 140px; min-width: 140px; }
+.pim-field { flex: 1 1 190px; }
+.pim-field-sm { flex: 1 1 140px; }
 .pim-save-btn {
   width: 100%; padding: 15px; font-size: 15.5px; border-radius: 12px;
   margin-top: 4px;
