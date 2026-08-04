@@ -19,8 +19,9 @@ import { downloadTemplate, parseMenuWorkbook } from "@/lib/menuBulkImport";
 
 const BULK_WRITE_CHUNK = 450; // Firestore batches cap at 500 writes
 
-export default function MenuManager({ role, shopId, defaultShopId, settings = {} }) {
+export default function MenuManager({ role, shopId, defaultShopId, shops = [], settings = {} }) {
   const menuCats = effectiveCategories(CATEGORY_OPTIONS, settings, "menuCategories");
+  const shopName = shops.find((s) => s.id === shopId)?.name || "";
 
   const [allItems, setAllItems] = useState([]);
   const [name, setName] = useState("");
@@ -320,7 +321,13 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
       <div className="card">
         <div className="dash-card-head" style={{ marginBottom: 4 }}>
           <p className="section-title" style={{ margin: 0 }}>Add menu item</p>
-          <button type="button" className="btn-small" onClick={openBulk}>📤 Bulk Upload</button>
+          <button type="button" className="bulk-upload-btn" onClick={openBulk}>
+            <span className="bulk-upload-btn-icon">📤</span>
+            <span>
+              <span className="bulk-upload-btn-title">Bulk Upload</span>
+              <span className="bulk-upload-btn-sub">Add many items at once</span>
+            </span>
+          </button>
         </div>
         <form onSubmit={addItem}>
           <div className="row" style={{ marginBottom: 10 }}>
@@ -484,84 +491,113 @@ export default function MenuManager({ role, shopId, defaultShopId, settings = {}
 
       {showBulk && (
         <div className="kiosk-overlay" onClick={() => !bulkImporting && setShowBulk(false)}>
-          <div className="confirm-modal shop-modal" onClick={(e) => e.stopPropagation()}>
-            <p className="confirm-modal-title">Bulk Upload Menu Items</p>
-            <p className="muted" style={{ marginTop: 0 }}>
-              Add or update many items at once from a spreadsheet — name, description, category, quantity,
-              price, tax and stock status. Photos aren&apos;t part of the file; add them the same way you do
-              today, one tap each, from the item list below.
-            </p>
-
-            <div className="row" style={{ marginBottom: 16 }}>
-              <button type="button" className="btn-small" onClick={() => downloadTemplate(menuCats)}>
-                ⬇ Download template
-              </button>
-              <label className="btn-small" style={{ cursor: "pointer" }}>
-                {bulkParsing ? "Reading…" : "📄 Choose file"}
-                <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onPickBulkFile} disabled={bulkParsing || bulkImporting} />
-              </label>
-              {bulkFileName && <span className="muted">{bulkFileName}</span>}
+          <div className="confirm-modal shop-modal bulk-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="bulk-modal-head">
+              <span className="bulk-modal-icon">📤</span>
+              <div>
+                <p className="confirm-modal-title" style={{ margin: 0 }}>Bulk Upload Menu Items</p>
+                <p className="muted" style={{ margin: "4px 0 0" }}>
+                  Add or update many items at once — name, description, category, quantity, price, tax and
+                  stock status. Photos stay a per-item tap, from the list below, after this.
+                </p>
+              </div>
             </div>
 
-            {bulkRows && (
+            {bulkDone ? (
+              <div className="bulk-success">
+                <span className="bulk-success-icon">🎉</span>
+                <p className="bulk-success-title">All set!</p>
+                <p className="bulk-success-msg">
+                  {bulkDone.added > 0 && <>{bulkDone.added} new item{bulkDone.added === 1 ? "" : "s"} added</>}
+                  {bulkDone.added > 0 && bulkDone.updated > 0 && " and "}
+                  {bulkDone.updated > 0 && <>{bulkDone.updated} existing item{bulkDone.updated === 1 ? "" : "s"} updated</>}
+                  {bulkDone.added === 0 && bulkDone.updated === 0 && "Nothing to import."}.
+                </p>
+                <p className="muted" style={{ marginTop: 4 }}>
+                  Next: tap &quot;Add photo&quot; on any item below to give it a picture.
+                </p>
+              </div>
+            ) : (
               <>
-                {(() => {
+                <div className="bulk-steps">
+                  <div className="bulk-step">
+                    <span className="bulk-step-num">1</span>
+                    <div>
+                      <p className="bulk-step-title">Download the template</p>
+                      <button type="button" className="btn-small" onClick={() => downloadTemplate(menuCats, shopName)}>
+                        ⬇ Download template
+                      </button>
+                    </div>
+                  </div>
+                  <div className="bulk-step">
+                    <span className="bulk-step-num">2</span>
+                    <div>
+                      <p className="bulk-step-title">Fill it in, then choose the file</p>
+                      <label className="btn-small" style={{ cursor: "pointer" }}>
+                        {bulkParsing ? "Reading…" : "📄 Choose file"}
+                        <input type="file" accept=".xlsx,.xls,.csv" hidden onChange={onPickBulkFile} disabled={bulkParsing || bulkImporting} />
+                      </label>
+                      {bulkFileName && <span className="muted" style={{ marginLeft: 10 }}>📎 {bulkFileName}</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {bulkRows && (() => {
                   const errorRows = bulkRows.filter((r) => r.errors.length > 0);
                   const validRows = bulkRows.filter((r) => r.errors.length === 0);
                   const newCount = validRows.filter((r) => !itemsByName.has(r.name.toLowerCase())).length;
                   const updateCount = validRows.length - newCount;
                   return (
-                    <>
-                      <p className="muted" style={{ marginBottom: 8 }}>
-                        {newCount} new · {updateCount} will update an existing item (matched by name)
-                        {errorRows.length > 0 ? ` · ${errorRows.length} row(s) have errors and will be skipped` : ""}.
-                      </p>
-                      <div style={{ maxHeight: 320, overflowY: "auto", overflowX: "auto", border: "1px solid var(--line)", borderRadius: 10 }}>
-                        <table className="table">
-                          <thead>
-                            <tr><th>Row</th><th>Name</th><th>Category</th><th>Qty</th><th>Price</th><th>Status</th></tr>
-                          </thead>
-                          <tbody>
-                            {bulkRows.map((r) => (
-                              <tr key={r.rowNumber}>
-                                <td>{r.rowNumber}</td>
-                                <td>{r.name || <span className="muted">—</span>}</td>
-                                <td>{r.category}</td>
-                                <td>{r.variant || "—"}</td>
-                                <td>{inr(r.price)}</td>
-                                <td>
-                                  {r.errors.length > 0 ? (
-                                    <span className="error" style={{ margin: 0, fontSize: 12.5 }}>⚠️ {r.errors.join("; ")}</span>
-                                  ) : itemsByName.has(r.name.toLowerCase()) ? (
-                                    <span className="muted">Will update</span>
-                                  ) : (
-                                    <span style={{ color: "var(--green)", fontWeight: 700 }}>New</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                    <div className="bulk-step" style={{ marginTop: 4 }}>
+                      <span className="bulk-step-num">3</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p className="bulk-step-title">Review &amp; import</p>
+                        <div className="bulk-summary-chips">
+                          <span className="bulk-chip new">🆕 {newCount} new</span>
+                          <span className="bulk-chip update">🔁 {updateCount} update</span>
+                          {errorRows.length > 0 && <span className="bulk-chip error">⚠️ {errorRows.length} skipped</span>}
+                        </div>
+                        <div className="bulk-preview-wrap">
+                          <table className="table">
+                            <thead>
+                              <tr><th>Row</th><th>Name</th><th>Category</th><th>Qty</th><th>Price</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                              {bulkRows.map((r) => (
+                                <tr key={r.rowNumber}>
+                                  <td>{r.rowNumber}</td>
+                                  <td>{r.name || <span className="muted">—</span>}</td>
+                                  <td>{r.category}</td>
+                                  <td>{r.variant || "—"}</td>
+                                  <td>{inr(r.price)}</td>
+                                  <td>
+                                    {r.errors.length > 0 ? (
+                                      <span className="error" style={{ margin: 0, fontSize: 12.5 }}>⚠️ {r.errors.join("; ")}</span>
+                                    ) : itemsByName.has(r.name.toLowerCase()) ? (
+                                      <span className="bulk-status update">Will update</span>
+                                    ) : (
+                                      <span className="bulk-status new">New</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ width: "100%", marginTop: 14 }}
+                          disabled={bulkImporting || validRows.length === 0}
+                          onClick={confirmBulkImport}
+                        >
+                          {bulkImporting ? "Importing…" : `✓ Import ${validRows.length} item(s)`}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ width: "100%", marginTop: 14 }}
-                        disabled={bulkImporting || validRows.length === 0}
-                        onClick={confirmBulkImport}
-                      >
-                        {bulkImporting ? "Importing…" : `✓ Import ${validRows.length} item(s)`}
-                      </button>
-                    </>
+                    </div>
                   );
                 })()}
               </>
-            )}
-
-            {bulkDone && (
-              <p style={{ color: "var(--green)", fontWeight: 600, marginTop: 12 }}>
-                Done — {bulkDone.added} item(s) added, {bulkDone.updated} updated.
-              </p>
             )}
 
             <div className="confirm-modal-actions" style={{ marginTop: 18 }}>
