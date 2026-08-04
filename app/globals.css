@@ -257,14 +257,16 @@ select.input { min-width: 0; padding-right: 10px; }
 
 /* ---------- Admin ---------- */
 /* Sticky header, split into two independent pieces:
-   - .admin-header-sticky (logo + shop name + role badge) is sticky at
-     every screen size — a small, permanent strip.
-   - .admin-topbar-secondary (shop picker, view-menu/sign-out, tab row) is
+   - .admin-header-sticky (logo + shop name + role badge, plus on desktop
+     the shop picker/view-menu/sign-out inline too — see
+     .admin-topbar-desktop-controls) is sticky at every screen size.
+   - .admin-topbar-secondary (the tab row always; the shop picker/actions
+     again on mobile/tablet only — see .admin-topbar-mobile-controls) is
      only sticky on desktop, where it stacks directly under the brand
-     strip (see the min-width:1025px rule below matching its `top` offset
-     to the brand row's fixed height). On mobile/tablet it's static and
-     scrolls away normally, so the pinned area stays to just the badge
-     strip instead of permanently covering a third of a phone screen. */
+     strip (the min-width:1025px `top` offset matches the brand row's
+     fixed height). On mobile/tablet it's static and scrolls away
+     normally, so the pinned area stays to just the badge strip instead
+     of permanently covering a third of a phone screen. */
 .admin-header-sticky {
   position: -webkit-sticky;
   position: sticky;
@@ -279,7 +281,7 @@ select.input { min-width: 0; padding-right: 10px; }
   .admin-topbar-secondary {
     position: -webkit-sticky;
     position: sticky;
-    top: 60px; /* matches .admin-topbar-brand-row's min-height below */
+    top: 64px; /* matches .admin-topbar-brand-row's min-height below */
     z-index: 41;
     overflow-anchor: none;
   }
@@ -298,6 +300,22 @@ select.input { min-width: 0; padding-right: 10px; }
   margin: 0 auto;
   min-height: 60px;
   box-sizing: border-box;
+}
+/* Desktop: shop picker + view-menu/sign-out sit inline in the brand row
+   (one single row, matching the original pre-split design) instead of a
+   second stacked row. Pushed to the far right with margin-left:auto. */
+.admin-topbar-desktop-controls { display: none; }
+.admin-topbar-mobile-controls { display: flex; }
+@media (min-width: 1025px) {
+  .admin-topbar-brand-row { flex-wrap: nowrap; min-height: 64px; }
+  .admin-topbar-desktop-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .admin-topbar-mobile-controls { display: none; }
 }
 .admin-topbar-top {
   display: flex;

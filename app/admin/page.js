@@ -152,12 +152,16 @@ export default function AdminPage() {
 
   return (
     <div>
-      {/* Only the logo/name/role badge stay pinned on mobile and tablet —
-          the shop picker, "View menu screen"/"Sign out" and the tab row
-          used to be stuck up there too, permanently eating screen space.
-          This strip is always sticky (all breakpoints); everything else
-          lives in .admin-topbar-secondary below, which is only sticky on
-          desktop (see CSS) and scrolls away normally on mobile/tablet. */}
+      {/* Desktop (web view): everything — logo, name, role badge, shop
+          picker, "View menu screen"/"Sign out" — renders as one single
+          sticky row again, same as before the mobile split (see
+          .admin-topbar-desktop-controls, shown only >=1025px).
+          Mobile/tablet: only the logo/name/role badge stay pinned; the
+          shop picker and actions render a second time further down in
+          .admin-topbar-secondary (shown only <1025px there) as a normal,
+          non-sticky row, so the pinned area stays small on a phone. Both
+          copies share the same state (shopId, pickShop, signOut) so they
+          can never drift out of sync — only one is ever visible at once. */}
       <div className="admin-header-sticky">
         <div className="admin-topbar admin-topbar-brand">
           <div className="admin-topbar-brand-row">
@@ -173,13 +177,32 @@ export default function AdminPage() {
             <span className={"role-chip" + (role === "owner" ? " owner" : "")}>
               {isSuper ? "👑 Super Admin" : role === "owner" ? "Owner" : "Shopkeeper"}
             </span>
+
+            <div className="admin-topbar-desktop-controls">
+              {shops.length > 0 && (
+                <SearchableSelect
+                  className="shop-select"
+                  value={shopId || ""}
+                  options={shops.map((s) => ({ value: s.id, label: `📍 ${s.name}` }))}
+                  onChange={pickShop}
+                />
+              )}
+              <Link
+                href={shopId ? "/?shop=" + shopId : "/"}
+                target="_blank"
+                className="topbar-link"
+              >
+                View menu screen ↗
+              </Link>
+              <button className="btn-topbar-signout" onClick={() => signOut(auth)}>Sign out</button>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="admin-topbar-secondary">
         <div className="admin-topbar">
-          <div className="admin-topbar-top">
+          <div className="admin-topbar-top admin-topbar-mobile-controls">
             <div className="row admin-brand-group">
               {shops.length > 0 && (
                 <SearchableSelect
