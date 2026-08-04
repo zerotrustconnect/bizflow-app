@@ -579,7 +579,7 @@ export default function SummaryPanel({
             </div>
           ) : (
             <div className="dash-kpi-sub">
-              Sales − {includeExpensesInProfit ? "Purchases − Expenses" : "Purchases"}{filtersActive ? " (filtered)" : ""}
+              {includeExpensesInProfit ? "Sales − (Purchases + Expenses)" : "Sales − Purchases"}{filtersActive ? " (filtered)" : ""}
             </div>
           )}
         </div>

@@ -67,7 +67,7 @@ export default function SearchableSelect({
         disabled={disabled}
         onClick={toggle}
       >
-        <span className={selected || value ? "" : "muted"}>
+        <span className={"searchable-select-value" + (selected || value ? "" : " muted")}>
           {selected ? selected.label : value || placeholder}
         </span>
         <span className="searchable-select-chevron">▾</span>
