@@ -32,6 +32,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const [celebration, setCelebration] = useState(null);
   const savedTimer = useRef(null);
   const celebrationTimer = useRef(null);
+  const feedbackRef = useRef(null);
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
 
@@ -63,6 +64,17 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     },
     []
   );
+
+  // On mobile/tablet the Current Order card (and this message inside it)
+  // can sit below the fold behind the item picker — bring it into view the
+  // moment a confirmation appears instead of leaving the person to scroll
+  // down and find it themselves. block:"nearest" only scrolls if it isn't
+  // already visible, so this is a no-op on desktop where it's in view.
+  useEffect(() => {
+    if ((saved || celebration) && feedbackRef.current) {
+      feedbackRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [saved, celebration]);
 
   // POS item filters
   const [activeGroupKey, setActiveGroupKey] = useState("all");
@@ -519,37 +531,39 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
             {busy ? "Saving…" : editId ? "✓ Update sale (" + payment + ")" : "✓ Record sale (" + payment + ")"}
           </button>
 
-          {saved && (
-            <div className="sale-feedback" role="status">
-              <div className="sale-feedback-head">
-                <p className="sale-feedback-msg">
-                  <span className="sale-feedback-emoji">{saved.emoji}</span> {saved.message}
-                </p>
-                <button type="button" className="sale-feedback-close" aria-label="Dismiss" onClick={dismissSaved}>
+          <div ref={feedbackRef}>
+            {saved && (
+              <div className="sale-feedback" role="status">
+                <div className="sale-feedback-head">
+                  <p className="sale-feedback-msg">
+                    <span className="sale-feedback-emoji">{saved.emoji}</span> {saved.message}
+                  </p>
+                  <button type="button" className="sale-feedback-close" aria-label="Dismiss" onClick={dismissSaved}>
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {celebration && (
+              <div className="milestone-feedback" role="status">
+                <button
+                  type="button"
+                  className="sale-feedback-close milestone-feedback-close"
+                  aria-label="Dismiss"
+                  onClick={dismissCelebration}
+                >
                   ✕
                 </button>
+                <div className="milestone-emoji-row">🎉 🥳 🎉</div>
+                <h2 className="milestone-heading">AMAZING!</h2>
+                <p className="milestone-amount">
+                  Today's sales reached <b>{inr(celebration)}</b>! 🔥
+                </p>
+                <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
               </div>
-            </div>
-          )}
-
-          {celebration && (
-            <div className="milestone-feedback" role="status">
-              <button
-                type="button"
-                className="sale-feedback-close milestone-feedback-close"
-                aria-label="Dismiss"
-                onClick={dismissCelebration}
-              >
-                ✕
-              </button>
-              <div className="milestone-emoji-row">🎉 🥳 🎉</div>
-              <h2 className="milestone-heading">AMAZING!</h2>
-              <p className="milestone-amount">
-                Today's sales reached <b>{inr(celebration)}</b>! 🔥
-              </p>
-              <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

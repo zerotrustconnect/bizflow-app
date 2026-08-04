@@ -1688,3 +1688,79 @@ select.input { min-width: 0; padding-right: 10px; }
   .bulk-upload-btn-sub { display: none; }
   .bulk-modal-head { flex-direction: column; }
 }
+
+/* ---------- v28: bottom navigation (mobile + tablet) ---------- */
+/* Below 1024px the top pill tab row is replaced by a fixed bottom bar —
+   the 4 most-used tabs sit one thumb-tap away, everything else lives
+   behind "More". Desktop (>1024px) keeps the original .admin-tabs-row;
+   hidden here, restored in the min-width:1025px block below. */
+.bottom-nav { display: none; }
+
+@media (max-width: 1024px) {
+  .admin-tabs-band { display: none; }
+
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 60;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .bottom-nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 7px 4px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--muted);
+    min-height: 52px;
+  }
+  .bottom-nav-icon { font-size: 19px; line-height: 1; }
+  .bottom-nav-text {
+    font-size: 10.5px; font-weight: 600; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .bottom-nav-item.active { color: var(--brand-dark); }
+  .bottom-nav-item.active .bottom-nav-icon { transform: translateY(-1px); }
+
+  /* Room at the bottom of every page so content never sits under the bar,
+     plus the sticky header still needs to clear the admin-tabs-band that's
+     now hidden — it collapses to just the brand row. */
+  .container { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0)); }
+  .cart-bar { bottom: calc(60px + env(safe-area-inset-bottom, 0)); }
+}
+
+/* "More" sheet — slides up from the bottom nav, lists the remaining tabs. */
+.bottom-sheet-overlay { align-items: flex-end; padding: 0; }
+.bottom-sheet {
+  background: #fff;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 18px 18px 0 0;
+  padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0));
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.bottom-sheet-handle {
+  width: 36px; height: 4px; border-radius: 999px;
+  background: var(--line); margin: 4px auto 14px;
+}
+.bottom-sheet-list { display: flex; flex-direction: column; gap: 2px; }
+.bottom-sheet-row {
+  text-align: left; background: none; border: none;
+  padding: 14px 8px; font-size: 15px; font-weight: 600; color: var(--ink);
+  border-bottom: 1px solid var(--line); min-height: 44px;
+}
+.bottom-sheet-row:last-child { border-bottom: none; }
+.bottom-sheet-row.active { color: var(--brand-dark); }
+
+@media (min-width: 1025px) {
+  .bottom-nav, .bottom-sheet-overlay { display: none !important; }
+}

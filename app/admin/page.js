@@ -27,6 +27,7 @@ export default function AdminPage() {
   const [shops, setShops] = useState([]);
   const [shopChoice, setShopChoice] = useState("");
   const [isSuper, setIsSuper] = useState(null); // null = checking
+  const [moreOpen, setMoreOpen] = useState(false); // bottom-nav "More" sheet (mobile/tablet)
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -126,6 +127,29 @@ export default function AdminPage() {
   const panelProps = { role, shopId, defaultShopId, shops, settings: settings || {}, isSuper };
   const currentShop = shops.find((s) => s.id === shopId);
 
+  // Bottom nav (mobile/tablet): the handful of tabs used constantly during a
+  // shift (Summary, New Sale, Purchases, Inventory) sit directly on the bar
+  // so they're a single thumb-tap away; everything else lives behind "More".
+  // Small tab sets (shopkeeper: New Sale + Sales History) just show as-is —
+  // there's nothing left over to hide.
+  const PRIMARY_IDS = ["summary", "pos", "purchases", "inventory"];
+  const primaryTabs = PRIMARY_IDS.map((id) => TABS.find((t) => t.id === id)).filter(Boolean);
+  const overflowTabs = TABS.filter((t) => !primaryTabs.some((p) => p.id === t.id));
+  const needsMore = TABS.length > 5;
+  const bottomItems = needsMore
+    ? [...primaryTabs.slice(0, 4), { id: "__more", label: "☰ More" }]
+    : TABS;
+
+  function splitLabel(label) {
+    const idx = label.indexOf(" ");
+    return idx === -1 ? [label, ""] : [label.slice(0, idx), label.slice(idx + 1)];
+  }
+
+  function selectBottomTab(id) {
+    if (id === "__more") { setMoreOpen(true); return; }
+    setTab(id);
+  }
+
   return (
     <div>
       <div className="admin-header-sticky">
@@ -212,6 +236,45 @@ export default function AdminPage() {
         )}
         {activeTab === "contacts" && role === "owner" && <ContactsPanel {...panelProps} />}
       </div>
+
+      <nav className="bottom-nav" aria-label="Primary">
+        {bottomItems.map((t) => {
+          const [icon, text] = splitLabel(t.label);
+          const isActive = t.id === "__more" ? moreOpen || overflowTabs.some((o) => o.id === activeTab) : activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className={"bottom-nav-item" + (isActive ? " active" : "")}
+              onClick={() => selectBottomTab(t.id)}
+            >
+              <span className="bottom-nav-icon">{icon}</span>
+              <span className="bottom-nav-text">{text}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {moreOpen && (
+        <div className="kiosk-overlay bottom-sheet-overlay" onClick={() => setMoreOpen(false)}>
+          <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="bottom-sheet-handle" />
+            <p className="confirm-heading" style={{ marginBottom: 6 }}>More</p>
+            <div className="bottom-sheet-list">
+              {overflowTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={"bottom-sheet-row" + (activeTab === t.id ? " active" : "")}
+                  onClick={() => { setTab(t.id); setMoreOpen(false); }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
