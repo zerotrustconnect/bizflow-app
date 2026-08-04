@@ -137,6 +137,34 @@ select.input { min-width: 0; padding-right: 10px; }
 .menu-price { font-weight: 700; color: #fbbf24; white-space: nowrap; }
 .menu-empty { font-size: 22px; color: #8fa3c0; text-align: center; margin-top: 80px; }
 .menu-footer { margin-top: 40px; text-align: center; color: #5b6f8f; font-size: 14px; }
+.menu-footer.light { color: var(--muted); }
+.menu-footer.light a { color: var(--brand); }
+
+/* ---------- public menu: view toggle + grid (New Sale-style) view ---------- */
+.menu-view-toggle {
+  display: inline-flex; background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 3px;
+  gap: 2px; flex-shrink: 0;
+}
+.menu-view-btn {
+  border: none; background: transparent; color: inherit; opacity: 0.75;
+  border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.menu-view-btn.active { background: var(--brand); color: #fff; opacity: 1; }
+.menu-grid-page { min-height: 100vh; background: var(--bg); padding: 24px 28px 40px; }
+.menu-grid-header {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+}
+.menu-grid-header .menu-title { font-size: 26px; color: var(--ink); }
+.menu-grid-header .menu-title span { color: var(--brand); }
+.menu-grid-page .menu-view-toggle { background: var(--card); border: 1px solid var(--line); }
+.menu-grid-page .menu-view-btn { color: var(--muted); }
+.menu-grid-page .menu-view-btn.active { color: #fff; }
+.menu-logo.light { border: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .menu-grid-page { padding: 16px 14px 32px; }
+  .menu-grid-header .menu-title { font-size: 21px; }
+}
 
 /* ---------- Login ---------- */
 .login-wrap {
