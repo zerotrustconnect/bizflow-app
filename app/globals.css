@@ -1501,7 +1501,6 @@ select.input { min-width: 0; padding-right: 10px; }
   cursor: pointer;
 }
 .sale-feedback-close:hover { background: rgba(255, 255, 255, 0.36); }
-.sale-feedback-timer { margin: 8px 0 0; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
 
 /* ₹1,000 milestone celebration — same in-card placement, a bit bigger and
    more festive since it's a rarer moment. */
@@ -1522,7 +1521,6 @@ select.input { min-width: 0; padding-right: 10px; }
 .milestone-amount { font-size: 18px; font-weight: 800; color: #fff; margin: 10px 0 0; }
 .milestone-amount b { color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.5); }
 .milestone-sub { font-size: 14px; color: rgba(255, 255, 255, 0.9); margin: 8px 0 0; }
-.milestone-timer { margin: 10px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.8); }
 
 @media (max-width: 480px) {
   .sale-feedback-msg { font-size: 16px; }

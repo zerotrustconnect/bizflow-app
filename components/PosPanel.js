@@ -35,13 +35,13 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   const [editId, setEditId] = useState(null);
   const [imgFailed, setImgFailed] = useState({});
 
-  // Both pieces of feedback stay up for at least a minute (so the person
+  // Both pieces of feedback stay up for 20 seconds (so the person
   // recording sales actually notices them) but can be dismissed early.
   function showSavedToast(feedback) {
     if (savedTimer.current) clearTimeout(savedTimer.current);
     setSaved(feedback);
     playChime();
-    savedTimer.current = setTimeout(() => setSaved(null), 60000);
+    savedTimer.current = setTimeout(() => setSaved(null), 20000);
   }
   function dismissSaved() {
     if (savedTimer.current) clearTimeout(savedTimer.current);
@@ -50,7 +50,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   function showCelebration(amount) {
     if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
     setCelebration(amount);
-    celebrationTimer.current = setTimeout(() => setCelebration(null), 60000);
+    celebrationTimer.current = setTimeout(() => setCelebration(null), 20000);
   }
   function dismissCelebration() {
     if (celebrationTimer.current) clearTimeout(celebrationTimer.current);
@@ -508,7 +508,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                   ✕
                 </button>
               </div>
-              <p className="sale-feedback-timer">This message will disappear in 60 seconds</p>
             </div>
           )}
 
@@ -528,7 +527,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                 Today's sales reached <b>{inr(celebration)}</b>! 🔥
               </p>
               <p className="milestone-sub">You're doing fantastic! Keep up the great work!</p>
-              <p className="milestone-timer">This message will disappear in 60 seconds</p>
             </div>
           )}
         </div>
