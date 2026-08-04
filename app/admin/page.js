@@ -128,11 +128,11 @@ export default function AdminPage() {
   const currentShop = shops.find((s) => s.id === shopId);
 
   // Bottom nav (mobile/tablet): the handful of tabs used constantly during a
-  // shift (Summary, New Sale, Purchases, Inventory) sit directly on the bar
+  // shift (Summary, New Sale, Sales History, Menu Items) sit directly on the bar
   // so they're a single thumb-tap away; everything else lives behind "More".
   // Small tab sets (shopkeeper: New Sale + Sales History) just show as-is —
   // there's nothing left over to hide.
-  const PRIMARY_IDS = ["summary", "pos", "purchases", "inventory"];
+  const PRIMARY_IDS = ["summary", "pos", "history", "menu"];
   const primaryTabs = PRIMARY_IDS.map((id) => TABS.find((t) => t.id === id)).filter(Boolean);
   const overflowTabs = TABS.filter((t) => !primaryTabs.some((p) => p.id === t.id));
   const needsMore = TABS.length > 5;
