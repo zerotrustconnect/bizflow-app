@@ -15,6 +15,7 @@ import SettingsPanel from "@/components/SettingsPanel";
 import AnalyticsPanel from "@/components/AnalyticsPanel";
 import InventoryPanel from "@/components/InventoryPanel";
 import PurchasesPanel from "@/components/PurchasesPanel";
+import ContactsPanel from "@/components/ContactsPanel";
 import SearchableSelect from "@/components/SearchableSelect";
 
 export default function AdminPage() {
@@ -114,6 +115,7 @@ export default function AdminPage() {
           { id: "inventory", label: "📦 Inventory" },
           { id: "analytics", label: "📈 Analytics" },
           { id: "settings", label: "⚙️ Settings" },
+          { id: "contacts", label: "📞 Contacts" },
         ]
       : [
           { id: "pos", label: "🧾 New Sale" },
@@ -201,6 +203,7 @@ export default function AdminPage() {
         {activeTab === "settings" && role === "owner" && (
           <SettingsPanel settings={settings || {}} shops={shops} userEmail={user.email} isSuper={isSuper} />
         )}
+        {activeTab === "contacts" && role === "owner" && <ContactsPanel {...panelProps} />}
       </div>
     </div>
   );

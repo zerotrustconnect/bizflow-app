@@ -10,10 +10,12 @@ import { fileToResizedDataUrl } from "@/lib/image";
 import BackupPanel from "@/components/BackupPanel";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { promptDialog } from "@/lib/promptDialog";
+import { ShopDetailsModal } from "@/components/MyShopPanel";
 import pkg from "@/package.json";
 
 export default function SettingsPanel({ settings, shops, userEmail, isSuper = false }) {
   const [shopName, setShopName] = useState("");
+  const [editingShop, setEditingShop] = useState(null); // shop object being edited, or null
   const [owners, setOwners] = useState((settings.ownerEmails || [userEmail]).join(", "));
   const [savedMsg, setSavedMsg] = useState("");
   const [users, setUsers] = useState(null); // null = loading, [] = loaded
@@ -264,6 +266,7 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
                     </label>
                     {s.logo && <button className="btn-small" onClick={() => removeLogo(s)}>✕ Logo</button>}
                     <button className="btn-small" onClick={() => renameShop(s)}>Rename</button>
+                    <button className="btn-small" onClick={() => setEditingShop(s)}>📇 Shop Details</button>
                     <button className="btn-ghost" onClick={() => removeShop(s)}>Delete</button>
                   </div>
                 </td>
@@ -278,8 +281,13 @@ export default function SettingsPanel({ settings, shops, userEmail, isSuper = fa
         <p className="muted" style={{ marginTop: 8 }}>
           Existing items and sales created before shops were added are counted under the first (default) shop.
           The logo appears on that shop&apos;s menu screen. Each shop&apos;s menu screen: <b>/?shop=SHOP_ID</b> — use the &quot;View menu screen&quot; link in the top bar after selecting a shop.
+          &quot;📇 Shop Details&quot; edits the full contact/business profile shown on the Contacts → My Shop tab — the same record, so changes appear in both places.
         </p>
       </div>
+
+      {editingShop && (
+        <ShopDetailsModal shop={editingShop} shopId={editingShop.id} onClose={() => setEditingShop(null)} />
+      )}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <p className="section-title" style={{ marginTop: 0 }}>Login accounts</p>

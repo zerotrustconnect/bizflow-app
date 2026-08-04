@@ -1,0 +1,301 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { inr } from "@/lib/format";
+import { matchShop } from "@/lib/constants";
+import { confirmDialog } from "@/lib/confirmDialog";
+
+function blankForm() {
+  return {
+    name: "", contactPerson: "", mobile: "", whatsapp: "", email: "",
+    address: "", productsSupplied: "", creditPeriodDays: "", outstandingAmount: "",
+    rating: "0", remarks: "",
+  };
+}
+
+function Stars({ value }) {
+  const n = Number(value) || 0;
+  return (
+    <span className="vendor-stars" aria-label={n + " out of 5 stars"}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={i <= n ? "on" : ""}>★</span>
+      ))}
+    </span>
+  );
+}
+
+function VendorFormModal({ vendor, shopId, onClose }) {
+  const [form, setForm] = useState(
+    vendor
+      ? {
+          name: vendor.name || "",
+          contactPerson: vendor.contactPerson || "",
+          mobile: vendor.mobile || "",
+          whatsapp: vendor.whatsapp || "",
+          email: vendor.email || "",
+          address: vendor.address || "",
+          productsSupplied: (vendor.productsSupplied || []).join(", "),
+          creditPeriodDays: vendor.creditPeriodDays != null ? String(vendor.creditPeriodDays) : "",
+          outstandingAmount: vendor.outstandingAmount != null ? String(vendor.outstandingAmount) : "",
+          rating: vendor.rating != null ? String(vendor.rating) : "0",
+          remarks: vendor.remarks || "",
+        }
+      : blankForm()
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  function set(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function save() {
+    if (!form.name.trim()) {
+      setError("Vendor name is required.");
+      return;
+    }
+    if (!form.mobile.trim()) {
+      setError("Mobile number is required.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const payload = {
+      name: form.name.trim(),
+      contactPerson: form.contactPerson.trim(),
+      mobile: form.mobile.trim(),
+      whatsapp: form.whatsapp.trim(),
+      email: form.email.trim(),
+      address: form.address.trim(),
+      productsSupplied: form.productsSupplied.split(",").map((s) => s.trim()).filter(Boolean),
+      creditPeriodDays: form.creditPeriodDays === "" ? null : Number(form.creditPeriodDays),
+      outstandingAmount: form.outstandingAmount === "" ? 0 : Number(form.outstandingAmount),
+      rating: Number(form.rating) || 0,
+      remarks: form.remarks.trim(),
+    };
+    try {
+      if (vendor) {
+        await updateDoc(doc(db, "vendors", vendor.id), payload);
+      } else {
+        await addDoc(collection(db, "vendors"), {
+          ...payload,
+          shopId: shopId || null,
+          createdAt: serverTimestamp(),
+        });
+      }
+      onClose();
+    } catch (err) {
+      setError("Couldn't save: " + (err?.message || "unknown error"));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="kiosk-overlay" onClick={onClose}>
+      <div className="confirm-modal shop-modal" onClick={(e) => e.stopPropagation()}>
+        <p className="confirm-modal-title">{vendor ? "Edit Vendor" : "Add Vendor"}</p>
+
+        <div className="pim-flow-grid">
+          <div className="pim-field">
+            <label className="label">Vendor Name *</label>
+            <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Contact Person</label>
+            <input className="input" value={form.contactPerson} onChange={(e) => set("contactPerson", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Mobile Number *</label>
+            <input className="input" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">WhatsApp Number</label>
+            <input className="input" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Email</label>
+            <input className="input" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Address</label>
+            <input className="input" value={form.address} onChange={(e) => set("address", e.target.value)} />
+          </div>
+          <div className="pim-field">
+            <label className="label">Products Supplied</label>
+            <input className="input" placeholder="Comma-separated, e.g. Fruits, Milk" value={form.productsSupplied} onChange={(e) => set("productsSupplied", e.target.value)} />
+          </div>
+          <div className="pim-field-sm">
+            <label className="label">Credit Period (days)</label>
+            <input className="input" type="number" value={form.creditPeriodDays} onChange={(e) => set("creditPeriodDays", e.target.value)} />
+          </div>
+          <div className="pim-field-sm">
+            <label className="label">Outstanding Amount (₹)</label>
+            <input className="input" type="number" value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)} />
+          </div>
+          <div className="pim-field-sm">
+            <label className="label">Vendor Rating</label>
+            <input className="input" type="number" min="0" max="5" value={form.rating} onChange={(e) => set("rating", e.target.value)} />
+          </div>
+          <div className="pim-field" style={{ flexBasis: "100%" }}>
+            <label className="label">Remarks</label>
+            <input className="input" value={form.remarks} onChange={(e) => set("remarks", e.target.value)} />
+          </div>
+        </div>
+
+        {error && <p className="error">⚠️ {error}</p>}
+
+        <div className="confirm-modal-actions" style={{ marginTop: 18 }}>
+          <button type="button" className="btn-small" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" disabled={busy} onClick={save}>
+            {busy ? "Saving…" : "Save Vendor"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VendorCard({ vendor, purchaseSummary, onEdit, onDelete }) {
+  return (
+    <div className="card vendor-card">
+      <div className="vendor-card-head">
+        <div>
+          <p className="vendor-name">{vendor.name}</p>
+          {vendor.contactPerson && <p className="muted" style={{ margin: 0 }}>{vendor.contactPerson}</p>}
+        </div>
+        <Stars value={vendor.rating} />
+      </div>
+
+      {vendor.productsSupplied?.length > 0 && (
+        <div className="vendor-chips">
+          {vendor.productsSupplied.map((p) => (
+            <span className="pim-chip" key={p}>{p}</span>
+          ))}
+        </div>
+      )}
+
+      <div className="vendor-stat-row">
+        <div>
+          <span className="shop-detail-label">Outstanding</span>
+          <p className={"vendor-stat-value" + ((vendor.outstandingAmount || 0) > 0 ? " red" : "")}>
+            {inr(vendor.outstandingAmount || 0)}
+          </p>
+        </div>
+        <div>
+          <span className="shop-detail-label">Credit Period</span>
+          <p className="vendor-stat-value">{vendor.creditPeriodDays != null ? vendor.creditPeriodDays + " days" : "—"}</p>
+        </div>
+        <div>
+          <span className="shop-detail-label">Purchase History</span>
+          <p className="vendor-stat-value">
+            {purchaseSummary.count > 0 ? `${purchaseSummary.count} · ${inr(purchaseSummary.total)}` : "No purchases yet"}
+          </p>
+        </div>
+      </div>
+
+      {vendor.address && <p className="muted" style={{ marginTop: 8 }}>📍 {vendor.address}</p>}
+      {vendor.remarks && <p className="muted" style={{ marginTop: 4 }}>📝 {vendor.remarks}</p>}
+
+      <div className="contact-btn-row" style={{ marginTop: 12 }}>
+        {vendor.mobile && <a className="contact-btn" href={`tel:${vendor.mobile}`}><span>📞</span> Call</a>}
+        {vendor.whatsapp && (
+          <a className="contact-btn" href={`https://wa.me/${vendor.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
+            <span>💬</span> WhatsApp
+          </a>
+        )}
+        {vendor.email && <a className="contact-btn" href={`mailto:${vendor.email}`}><span>📧</span> Email</a>}
+      </div>
+
+      <div className="row-actions" style={{ marginTop: 12 }}>
+        <button type="button" className="link-btn" onClick={onEdit}>Edit</button>
+        <button type="button" className="btn-ghost" onClick={onDelete}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+export default function VendorsPanel({ shopId, defaultShopId }) {
+  const [vendors, setVendors] = useState([]);
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingVendor, setEditingVendor] = useState(null);
+
+  useEffect(() => {
+    const unsub = onSnapshot(query(collection(db, "vendors"), orderBy("name")), (snap) =>
+      setVendors(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
+    return unsub;
+  }, []);
+
+  // Purchases don't record a vendor yet (that's a future integration — see
+  // CLIENTS.md / the Purchases screen), so there's nothing to summarize
+  // client-side without reading the entire expenses collection for every
+  // vendor. Once a purchase doc gains a vendorId field, wire a scoped query
+  // (where("vendorId", "==", vendor.id)) in here instead of this stub.
+  function purchaseSummaryFor() {
+    return { count: 0, total: 0 };
+  }
+
+  async function removeVendor(v) {
+    const ok = await confirmDialog(`Delete vendor "${v.name}"? This cannot be undone.`, {
+      title: "Delete vendor?", confirmText: "Delete", danger: true,
+    });
+    if (!ok) return;
+    await deleteDoc(doc(db, "vendors", v.id));
+  }
+
+  const shopVendors = vendors.filter((v) => matchShop(v.shopId, shopId, defaultShopId));
+  const term = search.trim().toLowerCase();
+  const shown = shopVendors.filter(
+    (v) =>
+      !term ||
+      v.name?.toLowerCase().includes(term) ||
+      v.contactPerson?.toLowerCase().includes(term) ||
+      (v.productsSupplied || []).some((p) => p.toLowerCase().includes(term))
+  );
+
+  return (
+    <div>
+      <div className="row" style={{ justifyContent: "space-between", marginBottom: 16 }}>
+        <input
+          className="input"
+          style={{ maxWidth: 320 }}
+          placeholder="🔍 Search vendors…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <button type="button" className="btn" onClick={() => { setEditingVendor(null); setShowForm(true); }}>
+          + Add Vendor
+        </button>
+      </div>
+
+      {shown.length === 0 && (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            {shopVendors.length === 0 ? "No vendors yet — add your first supplier." : "No vendors match your search."}
+          </p>
+        </div>
+      )}
+
+      <div className="vendor-grid">
+        {shown.map((v) => (
+          <VendorCard
+            key={v.id}
+            vendor={v}
+            purchaseSummary={purchaseSummaryFor(v.id)}
+            onEdit={() => { setEditingVendor(v); setShowForm(true); }}
+            onDelete={() => removeVendor(v)}
+          />
+        ))}
+      </div>
+
+      {showForm && (
+        <VendorFormModal vendor={editingVendor} shopId={shopId} onClose={() => setShowForm(false)} />
+      )}
+    </div>
+  );
+}
