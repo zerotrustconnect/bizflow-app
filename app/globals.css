@@ -1800,3 +1800,44 @@ select.input { min-width: 0; padding-right: 10px; }
     min-height: 40px;
   }
 }
+
+/* ---------- v30: fix "All shops" / "Today" dropdowns squishing on the
+   Summary dashboard (mobile/tablet) ---------- */
+/* The old mobile rule (.dash-select { flex: 1; min-width: 0 }) tried to
+   split the row evenly between the two dropdowns and the "+ New sale"
+   button, but flex:1 items never trigger wrapping (their flex-basis is
+   0), so on a narrow screen they just got crushed to a few px wide —
+   with .searchable-select-value's overflow-wrap: anywhere kicking in at
+   that width, the label rendered one letter per line. Below 1024px, stack
+   each control on its own full-width row instead of sharing one row —
+   these descendant selectors outrank the single-class .searchable-select
+   { min-width: max-content } rule regardless of source order, so this
+   holds at every width in range. */
+@media (max-width: 1024px) {
+  .dash-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .dash-header-actions .dash-select {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .dash-header-actions .dash-select .searchable-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .dash-header-actions .dash-select .searchable-select-btn {
+    width: 100%;
+  }
+  .dash-header-actions .dash-select .searchable-select-value,
+  .dash-header-actions .dash-select .searchable-select-value-wrap > * {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dash-header-actions .dash-new-sale {
+    width: 100%;
+  }
+}
