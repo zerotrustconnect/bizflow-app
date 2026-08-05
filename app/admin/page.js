@@ -30,6 +30,7 @@ export default function AdminPage() {
   const [moreOpen, setMoreOpen] = useState(false); // bottom-nav "More" sheet (mobile/tablet)
   const headerRef = useRef(null);
   const secondaryRef = useRef(null);
+  const containerRef = useRef(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -58,31 +59,24 @@ export default function AdminPage() {
     if (saved) setShopChoice(saved);
   }, []);
 
-  // Both .admin-header-sticky and .admin-topbar-secondary are sticky (the
-  // second one only from 1025px up — see globals.css), so anything below
-  // them that needs to know exactly where their pinned content ends
-  // (New Sale's Current Order card is position:fixed and needs a `top`
-  // that clears them — see .pos-cart-card/--sticky-h in globals.css) can't
-  // use a guessed pixel value: the tab row wraps to a second line at some
-  // widths/shop-name lengths, which changes that height. Measure it for
-  // real and publish it as --sticky-h.
-  //
-  // Uses getBoundingClientRect().bottom (the element's actual rendered
-  // bottom edge relative to the viewport) rather than summing two
-  // offsetHeight values — summing assumes the two pieces stack with zero
-  // gap in a specific order, which is one more thing that can quietly
-  // drift out of sync with the real layout. Reading the bottom edge
-  // directly can't be wrong about that.
+  // .admin-header-sticky and .admin-topbar-secondary are sticky, but they
+  // still reserve their normal-flow box the same as any other element —
+  // sticky only changes how they're *painted* while scrolling, not their
+  // layout footprint. That means .container's own document-flow top offset
+  // (its getBoundingClientRect().top *plus* however far the page has
+  // already scrolled, i.e. window.scrollY, to undo the scroll and get its
+  // absolute position) is, by construction, exactly the combined height of
+  // everything above it — the header, whatever that currently renders as.
+  // No need to separately measure/sum/guess which of its pieces are sticky
+  // right now or how they stack; this can't be wrong about it. Anything
+  // below the header that needs to know how much space it occupies (New
+  // Sale's Current Order card is position:fixed and needs a `top` that
+  // clears it — see .pos-cart-card/--sticky-h in globals.css) reads this.
   useEffect(() => {
     function measure() {
-      let bottom = 0;
-      if (headerRef.current) {
-        bottom = Math.max(bottom, headerRef.current.getBoundingClientRect().bottom);
-      }
-      if (secondaryRef.current && window.getComputedStyle(secondaryRef.current).position === "sticky") {
-        bottom = Math.max(bottom, secondaryRef.current.getBoundingClientRect().bottom);
-      }
-      document.documentElement.style.setProperty("--sticky-h", Math.max(0, Math.round(bottom)) + "px");
+      if (!containerRef.current) return;
+      const h = Math.round(containerRef.current.getBoundingClientRect().top + window.scrollY);
+      document.documentElement.style.setProperty("--sticky-h", Math.max(0, h) + "px");
     }
     measure();
     // Re-measure a beat after mount too — a logo image finishing its load
@@ -93,12 +87,10 @@ export default function AdminPage() {
     if (headerRef.current) ro.observe(headerRef.current);
     if (secondaryRef.current) ro.observe(secondaryRef.current);
     window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, { passive: true });
     return () => {
       clearTimeout(t);
       ro.disconnect();
       window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure);
     };
   }, []);
 
@@ -287,7 +279,7 @@ export default function AdminPage() {
         </div>
       </div>
 
-      <div className="container">
+      <div className="container" ref={containerRef}>
         {activeTab === "summary" && role === "owner" && (
           <SummaryPanel
             {...panelProps}
