@@ -59,40 +59,8 @@ export default function AdminPage() {
     if (saved) setShopChoice(saved);
   }, []);
 
-  // .admin-header-sticky and .admin-topbar-secondary are sticky, but they
-  // still reserve their normal-flow box the same as any other element —
-  // sticky only changes how they're *painted* while scrolling, not their
-  // layout footprint. That means .container's own document-flow top offset
-  // (its getBoundingClientRect().top *plus* however far the page has
-  // already scrolled, i.e. window.scrollY, to undo the scroll and get its
-  // absolute position) is, by construction, exactly the combined height of
-  // everything above it — the header, whatever that currently renders as.
-  // No need to separately measure/sum/guess which of its pieces are sticky
-  // right now or how they stack; this can't be wrong about it. Anything
-  // below the header that needs to know how much space it occupies (New
-  // Sale's Current Order card is position:fixed and needs a `top` that
-  // clears it — see .pos-cart-card/--sticky-h in globals.css) reads this.
-  useEffect(() => {
-    function measure() {
-      if (!containerRef.current) return;
-      const h = Math.round(containerRef.current.getBoundingClientRect().top + window.scrollY);
-      document.documentElement.style.setProperty("--sticky-h", Math.max(0, h) + "px");
-    }
-    measure();
-    // Re-measure a beat after mount too — a logo image finishing its load
-    // can grow the brand row after the very first paint, and the initial
-    // ResizeObserver callback can occasionally land before that.
-    const t = setTimeout(measure, 300);
-    const ro = new ResizeObserver(measure);
-    if (headerRef.current) ro.observe(headerRef.current);
-    if (secondaryRef.current) ro.observe(secondaryRef.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      clearTimeout(t);
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
+  // NOTE: the actual measurement effect for --sticky-h lives further down,
+  // after `role` is computed — see the comment there for why.
 
   useEffect(() => {
     if (!user) return;
@@ -117,6 +85,50 @@ export default function AdminPage() {
     if (owners.length === 0) return "owner"; // not configured yet — don't lock anyone out
     return owners.includes((user.email || "").toLowerCase()) ? "owner" : "shopkeeper";
   }, [user, settings, isSuper]);
+
+  // .admin-header-sticky and .admin-topbar-secondary are sticky, but they
+  // still reserve their normal-flow box the same as any other element —
+  // sticky only changes how they're *painted* while scrolling, not their
+  // layout footprint. That means .container's own document-flow top offset
+  // (its getBoundingClientRect().top *plus* however far the page has
+  // already scrolled, i.e. window.scrollY, to undo the scroll and get its
+  // absolute position) is, by construction, exactly the combined height of
+  // everything above it — the header, whatever that currently renders as.
+  // No need to separately measure/sum/guess which of its pieces are sticky
+  // right now or how they stack; this can't be wrong about it. Anything
+  // below the header that needs to know how much space it occupies (New
+  // Sale's Current Order card is position:fixed and needs a `top` that
+  // clears it — see .pos-cart-card/--sticky-h in globals.css) reads this.
+  //
+  // Depends on `role`, not []: while role is still null the component
+  // renders the "Loading…" placeholder further down — no .container, no
+  // header, refs all null — so an effect that only ever runs once on
+  // mount would measure nothing and never get another chance. Re-running
+  // when role flips from null to a real value catches the moment the real
+  // header/container actually exist.
+  useEffect(() => {
+    if (!containerRef.current) return undefined;
+    function measure() {
+      if (!containerRef.current) return;
+      const h = Math.round(containerRef.current.getBoundingClientRect().top + window.scrollY);
+      document.documentElement.style.setProperty("--sticky-h", Math.max(0, h) + "px");
+    }
+    measure();
+    // Re-measure a beat later too — a logo image finishing its load can
+    // grow the brand row after the very first paint, and the initial
+    // ResizeObserver callback can occasionally land before that.
+    const t = setTimeout(measure, 300);
+    const ro = new ResizeObserver(measure);
+    ro.observe(containerRef.current);
+    if (headerRef.current) ro.observe(headerRef.current);
+    if (secondaryRef.current) ro.observe(secondaryRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(t);
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [role]);
 
   const defaultShopId = shops[0]?.id || null;
   const validChoice = shops.some((s) => s.id === shopChoice);
