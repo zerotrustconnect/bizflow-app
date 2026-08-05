@@ -2189,48 +2189,30 @@ select.input { min-width: 0; padding-right: 10px; }
 .pos-list-price { color: var(--brand); font-weight: 700; font-size: 14.5px; flex-shrink: 0; }
 .pos-list-qty { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
-/* Split-pane New Sale layout: the category sidebar and Current Order card
-   never scroll — only the item grid/list does.
+/* New Sale layout: ONLY the Current Order card is pinned — the search bar,
+   Grid/List toggle, category sidebar and item grid all stay ordinary
+   flowing page content that scrolls away normally, exactly like every
+   other tab in the app. (An earlier version also height-bound the left
+   column so only .kiosk-content could scroll — that had the side effect of
+   capping the *whole page's* scroll length to the viewport, which made the
+   search bar/toggle/sidebar look "fixed" too, since there was nothing left
+   for the page to scroll through above them. Removed entirely.)
 
-   Several rounds of position:sticky here kept finding new edge cases
-   (residual page scroll from a taller-than-expected column, a scroll gesture
-   over the card scrolling its own content, etc.) because sticky's behaviour
-   depends on its containing block's height and the page's real scroll
-   amount — both of which shift depending on category count, cart size,
-   viewport height, and so on. Same category of problem the admin header
-   itself avoids, just not as visibly: .admin-header-sticky uses top:0, so
-   it's already exactly where it would "stick" from the very first pixel of
-   scroll — there's no room for it to visibly move even once. The Current
-   Order card can't use top:0 (the admin header sits above it), so instead
-   it's taken out of document flow entirely with position:fixed, anchored
-   directly to the viewport the same way .bottom-nav/.mini-cart-bar/.cart-bar
-   already are elsewhere in this app. A fixed element doesn't have a
-   containing-block-height question to get wrong — it simply can't move on
-   scroll, full stop.
+   The card is taken out of document flow with position:fixed, the same
+   mechanism already used for .bottom-nav/.mini-cart-bar/.cart-bar
+   elsewhere in this app — a fixed element has no containing-block-height
+   or "how much has the page scrolled" question to get wrong, so it simply
+   cannot move, regardless of what the rest of the page does.
 
-   .pos-layout drops to a single flowing column (.pos-picker-col) and
-   reserves the horizontal space the card used to occupy via padding-right,
-   so the item grid doesn't render underneath the now-detached card. Only
-   applies once .pos-layout was previously two columns (see the 800px
-   breakpoint above); below that the mini cart bar + scroll-to-cart button
-   take over, and the whole page scrolls normally. */
+   .pos-layout keeps its single flowing column and reserves the horizontal
+   space the card used to occupy via padding-right, so item cards don't
+   render underneath it. Only applies once .pos-layout was previously two
+   columns (see the 800px breakpoint above); below that the mini cart bar +
+   scroll-to-cart button take over. */
 @media (min-width: 801px) {
   .pos-layout {
     display: block;
     padding-right: 360px; /* 340px card + 20px gap, matching the old grid column */
-    min-height: 420px;
-  }
-  .pos-picker-col { display: flex; flex-direction: column; height: calc(100vh - var(--sticky-h, 0px) - 48px); min-height: 0; }
-  .pos-picker { flex: 1; min-height: 0; }
-  .pos-picker .kiosk-content {
-    height: 100%;
-    overflow-y: auto;
-  }
-  .pos-picker .kiosk-sidebar {
-    position: sticky;
-    top: calc(var(--sticky-h, 0px) + 12px);
-    max-height: 100%;
-    overflow-y: auto;
   }
   .pos-cart-card {
     position: fixed;
