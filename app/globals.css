@@ -2223,10 +2223,16 @@ select.input { min-width: 0; padding-right: 10px; }
     top: calc(var(--sticky-h, 0px) + 12px);
     max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
   }
+  /* No max-height/overflow-y here on purpose: that made the card its own
+     scroll container, so a scroll-wheel gesture with the cursor resting
+     over it scrolled *its own contents* — hiding "Current order" / the
+     item list up top while only Payment/Date/Record sale stayed visible —
+     instead of doing nothing (what a genuinely static, pinned panel should
+     do). The cart rarely has enough lines to exceed the viewport; on the
+     rare screen where it does, it simply extends below the fold rather
+     than becoming its own tiny scroll area. */
   .pos-cart-card {
     position: sticky;
     top: calc(var(--sticky-h, 0px) + 12px);
-    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
-    overflow-y: auto;
   }
 }
