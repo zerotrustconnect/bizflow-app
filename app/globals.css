@@ -874,9 +874,9 @@ select.input { min-width: 0; padding-right: 10px; }
 .kiosk-body { display: flex; align-items: flex-start; gap: 16px; }
 .kiosk-sidebar {
   flex: 0 0 180px;
-  position: sticky; top: 12px;
+  position: sticky; top: calc(var(--sticky-h, 0px) + 12px);
   display: flex; flex-direction: column; gap: 6px;
-  max-height: calc(100vh - 24px); overflow-y: auto;
+  max-height: calc(100vh - var(--sticky-h, 0px) - 24px); overflow-y: auto;
 }
 .kiosk-nav-btn {
   text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px;
@@ -2190,5 +2190,15 @@ select.input { min-width: 0; padding-right: 10px; }
    Only applies once .pos-layout is two columns (see the 800px breakpoint
    above); below that the mini cart bar + scroll-to-cart button take over. */
 @media (min-width: 801px) {
-  .pos-cart-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .pos-cart-card {
+    position: sticky;
+    /* --sticky-h is the *actual* rendered height of the sticky admin
+       header (measured in JS — see AdminPage), not a guessed pixel value.
+       Without it, this card's top edge sits at 12px from the viewport
+       while scrolled, which is *behind* the header (it's taller than
+       that), hiding "Current order" / the item list / Total under it. */
+    top: calc(var(--sticky-h, 0px) + 12px);
+    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
+    overflow-y: auto;
+  }
 }

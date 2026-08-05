@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -28,6 +28,8 @@ export default function AdminPage() {
   const [shopChoice, setShopChoice] = useState("");
   const [isSuper, setIsSuper] = useState(null); // null = checking
   const [moreOpen, setMoreOpen] = useState(false); // bottom-nav "More" sheet (mobile/tablet)
+  const headerRef = useRef(null);
+  const secondaryRef = useRef(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -54,6 +56,29 @@ export default function AdminPage() {
   useEffect(() => {
     const saved = typeof window !== "undefined" && localStorage.getItem("bizflow-shop");
     if (saved) setShopChoice(saved);
+  }, []);
+
+  // Both .admin-header-sticky and .admin-topbar-secondary are sticky (the
+  // second one only from 1025px up — see globals.css), so anything else on
+  // the page that's also sticky (New Sale's category sidebar and cart
+  // card) needs to start below their *real* combined height, not a
+  // guessed pixel value — the tab row wraps to a second line at some
+  // widths/shop-name lengths, which changes that height. Measure it for
+  // real and expose it as --sticky-h so those elements' `top` always
+  // clears the header instead of sitting underneath it.
+  useEffect(() => {
+    function measure() {
+      const h1 = headerRef.current?.offsetHeight || 0;
+      const stuck = secondaryRef.current && window.getComputedStyle(secondaryRef.current).position === "sticky";
+      const h2 = stuck ? secondaryRef.current.offsetHeight : 0;
+      document.documentElement.style.setProperty("--sticky-h", (h1 + h2) + "px");
+    }
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (headerRef.current) ro.observe(headerRef.current);
+    if (secondaryRef.current) ro.observe(secondaryRef.current);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, []);
 
   useEffect(() => {
@@ -162,7 +187,7 @@ export default function AdminPage() {
           non-sticky row, so the pinned area stays small on a phone. Both
           copies share the same state (shopId, pickShop, signOut) so they
           can never drift out of sync — only one is ever visible at once. */}
-      <div className="admin-header-sticky">
+      <div className="admin-header-sticky" ref={headerRef}>
         <div className="admin-topbar admin-topbar-brand">
           <div className="admin-topbar-brand-row">
             <div className="logo">
@@ -200,7 +225,7 @@ export default function AdminPage() {
         </div>
       </div>
 
-      <div className="admin-topbar-secondary">
+      <div className="admin-topbar-secondary" ref={secondaryRef}>
         <div className="admin-topbar">
           <div className="admin-topbar-top admin-topbar-mobile-controls">
             <div className="row admin-brand-group">
