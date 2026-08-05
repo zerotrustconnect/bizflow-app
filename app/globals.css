@@ -2104,3 +2104,20 @@ select.input { min-width: 0; padding-right: 10px; }
 @media (max-width: 480px) {
   .inv-card-grid { grid-template-columns: 1fr; }
 }
+
+/* Grid / List view toggle for the Stock List sub-tab */
+.inv-view-toggle {
+  display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 9px; flex-shrink: 0;
+}
+.inv-view-btn {
+  background: transparent; border: none; border-radius: 6px;
+  padding: 7px 12px; font-weight: 700; font-size: 13px; color: var(--muted);
+}
+.inv-view-btn.active { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 3px rgba(15,23,42,0.12); }
+
+/* Status chip used in the table (List view) — a text-scale companion to
+   the colored badge already used on cards in Grid view. */
+.inv-status-chip { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.inv-status-critical { color: var(--red); }
+.inv-status-warning { color: var(--amber); }
+.inv-status-healthy { color: var(--green); }

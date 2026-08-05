@@ -16,6 +16,7 @@ import FixStockModal from "@/components/FixStockModal";
 
 export default function InventoryPanel({ shopId, defaultShopId }) {
   const [tab, setTab] = useState("list"); // "list" | "history"
+  const [view, setView] = useState("grid"); // "grid" | "table" — Stock List display
   const [items, setItems] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [history, setHistory] = useState([]);
@@ -129,6 +130,24 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
     }
   }
 
+  // Shared action buttons — used by both the card grid and the table list
+  // view so the two stay in sync as behaviour changes.
+  function ItemActions({ i }) {
+    const isNegative = Number(i.stock) < 0;
+    return (
+      <div className="row-actions">
+        {isNegative ? (
+          <button className="btn-small" style={{ background: "#fef2f2", color: "var(--red)", borderColor: "#fecaca" }} onClick={() => setFixItem(i)}>Fix stock →</button>
+        ) : (
+          <button className="btn-small" onClick={() => useStock(i)}>− Use</button>
+        )}
+        <button className="btn-small" onClick={() => setStock(i)}>Set stock</button>
+        <button className="link-btn" onClick={() => { setHistorySearch(i.name); setTab("history"); }}>History</button>
+        <button className="btn-ghost" onClick={() => remove(i)}>Delete</button>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="subtabs" style={{ marginBottom: 16 }}>
@@ -174,64 +193,110 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
               <option value="warning">⚠️ Low stock</option>
               <option value="healthy">✅ Healthy</option>
             </select>
+            <div className="inv-view-toggle" role="tablist" aria-label="Stock list view">
+              <button type="button" className={"inv-view-btn" + (view === "grid" ? " active" : "")} onClick={() => setView("grid")} title="Grid view">▦ Grid</button>
+              <button type="button" className={"inv-view-btn" + (view === "table" ? " active" : "")} onClick={() => setView("table")} title="List view">☰ List</button>
+            </div>
             <span className="muted">{shown.length} of {stock.length} items · stock increases automatically when you log purchases with quantity in Expenses</span>
           </div>
 
-          <div className="inv-card-grid">
-            {shown.map((i) => {
-              const isNegative = Number(i.stock) < 0;
-              const exp = tsToDate(i.nextExpiry);
-              return (
-                <div key={i.id} className={"inv-card inv-card-" + i._status}>
-                  <div className="inv-card-bar" />
-                  <div className="inv-card-body">
-                    <div className="inv-card-head">
-                      <h3 className="inv-card-name">{i.name}</h3>
-                      <span className="inv-card-badge">{STATUS_LABEL[i._status]}</span>
-                    </div>
-                    {i.category && <p className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>{i.category}</p>}
-
-                    <div className="inv-card-stock">
-                      <div>
-                        <span className="inv-card-stock-label">Stock level</span>
-                        <span className={"inv-card-stock-value" + (isNegative ? " inv-card-stock-negative" : "")}>
-                          {Math.round(Number(i.stock) * 100) / 100} {i.unit || ""}{isNegative ? " (negative)" : ""}
-                        </span>
+          {view === "grid" ? (
+            <div className="inv-card-grid">
+              {shown.map((i) => {
+                const isNegative = Number(i.stock) < 0;
+                const exp = tsToDate(i.nextExpiry);
+                return (
+                  <div key={i.id} className={"inv-card inv-card-" + i._status}>
+                    <div className="inv-card-bar" />
+                    <div className="inv-card-body">
+                      <div className="inv-card-head">
+                        <h3 className="inv-card-name">{i.name}</h3>
+                        <span className="inv-card-badge">{STATUS_LABEL[i._status]}</span>
                       </div>
-                      <div className="inv-card-meta">
+                      {i.category && <p className="muted" style={{ fontSize: 12.5, marginBottom: 8 }}>{i.category}</p>}
+
+                      <div className="inv-card-stock">
                         <div>
-                          <span className="inv-card-meta-label">Reorder at</span>
-                          <button className="link-btn" onClick={() => setLevel(i)}>{i.lowThreshold ?? "—"} {i.unit || ""} · Edit</button>
+                          <span className="inv-card-stock-label">Stock level</span>
+                          <span className={"inv-card-stock-value" + (isNegative ? " inv-card-stock-negative" : "")}>
+                            {Math.round(Number(i.stock) * 100) / 100} {i.unit || ""}{isNegative ? " (negative)" : ""}
+                          </span>
                         </div>
-                        <div>
-                          <span className="inv-card-meta-label">Next expiry</span>
-                          <span>{exp ? fmtD(exp) : "—"}</span>
+                        <div className="inv-card-meta">
+                          <div>
+                            <span className="inv-card-meta-label">Reorder at</span>
+                            <button className="link-btn" onClick={() => setLevel(i)}>{i.lowThreshold ?? "—"} {i.unit || ""} · Edit</button>
+                          </div>
+                          <div>
+                            <span className="inv-card-meta-label">Next expiry</span>
+                            <span>{exp ? fmtD(exp) : "—"}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="row-actions" style={{ marginTop: 12 }}>
-                      {isNegative ? (
-                        <button className="btn-small" style={{ background: "#fef2f2", color: "var(--red)", borderColor: "#fecaca" }} onClick={() => setFixItem(i)}>Fix stock →</button>
-                      ) : (
-                        <button className="btn-small" onClick={() => useStock(i)}>− Use</button>
-                      )}
-                      <button className="btn-small" onClick={() => setStock(i)}>Set stock</button>
-                      <button className="link-btn" onClick={() => { setHistorySearch(i.name); setTab("history"); }}>History</button>
-                      <button className="btn-ghost" onClick={() => remove(i)}>Delete</button>
+                      <div style={{ marginTop: 12 }}>
+                        <ItemActions i={i} />
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+              {shown.length === 0 && (
+                <div className="muted" style={{ padding: "24px 4px" }}>
+                  {stock.length === 0
+                    ? "No inventory yet — log a purchase with quantity & unit in the Expenses tab and it will appear here."
+                    : "No items match your search/filter."}
                 </div>
-              );
-            })}
-            {shown.length === 0 && (
-              <div className="muted" style={{ padding: "24px 4px" }}>
-                {stock.length === 0
-                  ? "No inventory yet — log a purchase with quantity & unit in the Expenses tab and it will appear here."
-                  : "No items match your search/filter."}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div className="card" style={{ overflowX: "auto" }}>
+              <table className="table table-cards">
+                <thead>
+                  <tr><th>Item</th><th>Status</th><th>Stock</th><th>Reorder at</th><th>Next expiry</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {shown.map((i) => {
+                    const isNegative = Number(i.stock) < 0;
+                    const exp = tsToDate(i.nextExpiry);
+                    return (
+                      <tr key={i.id}>
+                        <td style={{ fontWeight: 600 }} data-label="" className="tc-title">
+                          {i.name}
+                          {i.category && <span className="muted" style={{ fontWeight: 500 }}> · {i.category}</span>}
+                        </td>
+                        <td data-label="Status">
+                          <span className={"inv-status-chip inv-status-" + i._status}>{STATUS_LABEL[i._status]}</span>
+                        </td>
+                        <td data-label="Stock">
+                          <span className={"stock-badge " + (i._status === "healthy" ? "stock-ok" : "stock-low")}>
+                            {Math.round(Number(i.stock) * 100) / 100} {i.unit || ""}{isNegative ? " (neg)" : ""}
+                          </span>
+                        </td>
+                        <td className="muted" data-label="Reorder at">
+                          <div className="row-actions">
+                            <span>{i.lowThreshold ?? "—"} {i.unit || ""}</span>
+                            <button className="link-btn" onClick={() => setLevel(i)}>Edit</button>
+                          </div>
+                        </td>
+                        <td className="muted" data-label="Next expiry">{exp ? fmtD(exp) : "—"}</td>
+                        <td style={{ whiteSpace: "nowrap" }} className="tc-actions" data-label="">
+                          <ItemActions i={i} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {shown.length === 0 && (
+                    <tr><td colSpan={6} className="muted">
+                      {stock.length === 0
+                        ? "No inventory yet — log a purchase with quantity & unit in the Expenses tab and it will appear here."
+                        : "No items match your search/filter."}
+                    </td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       ) : (
         <>
