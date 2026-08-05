@@ -47,6 +47,7 @@ export default function SelfOrderPage() {
   const [payError, setPayError] = useState("");
   const [placed, setPlaced] = useState(null); // {orderNo, total, payMethod, payStatus}
   const [activeGroupKey, setActiveGroupKey] = useState(null);
+  const [pickerView, setPickerView] = useState("grid"); // "grid" | "list"
 
   useEffect(() => {
     const u1 = onSnapshot(query(collection(db, "menuItems"), orderBy("name")), (snap) =>
@@ -294,7 +295,15 @@ export default function SelfOrderPage() {
     <div className="kiosk">
       <div className="kiosk-head">
         <div className="kiosk-title">🛒 {shopName} — Self Order</div>
-        <Link href={selectedShop ? "/?shop=" + selectedShop : "/"} className="btn-small">← Back to menu board</Link>
+        <div className="row" style={{ gap: 10 }}>
+          {view === "menu" && (
+            <div className="inv-view-toggle" role="tablist" aria-label="Item picker view">
+              <button type="button" className={"inv-view-btn" + (pickerView === "grid" ? " active" : "")} onClick={() => setPickerView("grid")} title="Grid view">▦ Grid</button>
+              <button type="button" className={"inv-view-btn" + (pickerView === "list" ? " active" : "")} onClick={() => setPickerView("list")} title="List view">☰ List</button>
+            </div>
+          )}
+          <Link href={selectedShop ? "/?shop=" + selectedShop : "/"} className="btn-small">← Back to menu board</Link>
+        </div>
       </div>
 
       {view === "menu" && (
@@ -316,43 +325,84 @@ export default function SelfOrderPage() {
             {currentGroup && currentGroup.cats.map((cat) => (
               <div key={cat} style={{ marginBottom: 18 }}>
                 {currentGroup.cats.length > 1 && <p className="pos-cat-head">{cat}</p>}
-                <div className="kiosk-grid">
-                  {visible
-                    .filter((i) => (i.category || "Menu") === cat)
-                    .map((i) => {
-                      const oos = i.available === false;
-                      const auto = resolveAutoImage(i);
-                      const src = i.image || (!failed[i.id] && auto.url ? auto.url : null);
-                      const inCart = cart[i.id];
-                      return (
-                        <div className={"kiosk-item" + (oos ? " oos" : "")} key={i.id}>
-                          {src ? (
-                            <img className="kiosk-img" src={src} alt={i.name} onError={() => setFailed((f) => ({ ...f, [i.id]: true }))} />
-                          ) : (
-                            <div className="kiosk-img-ph">{auto.emoji}</div>
-                          )}
-                          <div className="body">
-                            <div className="nm">{i.name}{i.variant && <span className="variant-tag"> {i.variant}</span>}</div>
-                            <div className="pr">{inr(i.price)}</div>
-                            <div>
-                              <span className={"badge" + (oos ? " off" : "")}>{oos ? "Out of stock" : "In stock"}</span>
+                {pickerView === "grid" ? (
+                  <div className="kiosk-grid">
+                    {visible
+                      .filter((i) => (i.category || "Menu") === cat)
+                      .map((i) => {
+                        const oos = i.available === false;
+                        const auto = resolveAutoImage(i);
+                        const src = i.image || (!failed[i.id] && auto.url ? auto.url : null);
+                        const inCart = cart[i.id];
+                        return (
+                          <div className={"kiosk-item" + (oos ? " oos" : "")} key={i.id}>
+                            {src ? (
+                              <img className="kiosk-img" src={src} alt={i.name} onError={() => setFailed((f) => ({ ...f, [i.id]: true }))} />
+                            ) : (
+                              <div className="kiosk-img-ph">{auto.emoji}</div>
+                            )}
+                            <div className="body">
+                              <div className="nm">{i.name}{i.variant && <span className="variant-tag"> {i.variant}</span>}</div>
+                              <div className="pr">{inr(i.price)}</div>
+                              <div>
+                                <span className={"badge" + (oos ? " off" : "")}>{oos ? "Out of stock" : "In stock"}</span>
+                              </div>
+                              {oos ? (
+                                <button className="kiosk-add" disabled>Unavailable</button>
+                              ) : inCart ? (
+                                <div className="kiosk-stepper">
+                                  <button onClick={() => setQty(i.id, inCart.qty - 1)}>−</button>
+                                  <b>{inCart.qty}</b>
+                                  <button onClick={() => setQty(i.id, inCart.qty + 1)}>+</button>
+                                </div>
+                              ) : (
+                                <button className="kiosk-add" onClick={() => add(i)}>+ Add</button>
+                              )}
                             </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <div className="pos-list">
+                    {visible
+                      .filter((i) => (i.category || "Menu") === cat)
+                      .map((i) => {
+                        const oos = i.available === false;
+                        const auto = resolveAutoImage(i);
+                        const src = i.image || (!failed[i.id] && auto.url ? auto.url : null);
+                        const inCart = cart[i.id];
+                        return (
+                          <div className={"pos-list-row" + (oos ? " pos-list-row-oos" : "")} key={i.id}>
+                            {src ? (
+                              <img className="pos-list-thumb" src={src} alt="" onError={() => setFailed((f) => ({ ...f, [i.id]: true }))} />
+                            ) : (
+                              <span className="pos-list-thumb-ph">{auto.emoji}</span>
+                            )}
+                            <div className="pos-list-info">
+                              <span className="pos-list-name">
+                                {i.name}
+                                {oos && <span className="oos-tag small">Out of stock</span>}
+                              </span>
+                              {i.variant && <span className="variant-tag">{i.variant}</span>}
+                            </div>
+                            <span className="pos-list-price">{inr(i.price)}</span>
                             {oos ? (
-                              <button className="kiosk-add" disabled>Unavailable</button>
+                              <button className="btn-small" disabled>Unavailable</button>
                             ) : inCart ? (
-                              <div className="kiosk-stepper">
-                                <button onClick={() => setQty(i.id, inCart.qty - 1)}>−</button>
-                                <b>{inCart.qty}</b>
-                                <button onClick={() => setQty(i.id, inCart.qty + 1)}>+</button>
+                              <div className="pos-list-qty">
+                                <button type="button" className="qty-btn" onClick={() => setQty(i.id, inCart.qty - 1)}>−</button>
+                                <span>{inCart.qty}</span>
+                                <button type="button" className="qty-btn" onClick={() => setQty(i.id, inCart.qty + 1)}>+</button>
                               </div>
                             ) : (
-                              <button className="kiosk-add" onClick={() => add(i)}>+ Add</button>
+                              <button type="button" className="btn-small" onClick={() => add(i)}>+ Add</button>
                             )}
                           </div>
-                        </div>
-                      );
-                    })}
-                </div>
+                        );
+                      })}
+                  </div>
+                )}
               </div>
             ))}
           </div>

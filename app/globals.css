@@ -892,17 +892,21 @@ select.input { min-width: 0; padding-right: 10px; }
     flex-direction: row; flex-wrap: wrap; position: static; max-height: none; width: 100%;
   }
 }
-.kiosk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+/* Smaller cards so more items fit per row — was minmax(170px,1fr)/110px
+   images, which left a lot of unused space on wide screens (see the
+   720px/460px breakpoints further down for how this already shrinks
+   further on small screens). */
+.kiosk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
 .kiosk-item {
   background: #fff; border: 1px solid var(--line); border-radius: 12px;
   overflow: hidden; display: flex; flex-direction: column; text-align: center;
 }
 .kiosk-item.oos { opacity: 0.55; }
-.kiosk-img { width: 100%; height: 110px; object-fit: cover; background: #fff; border-bottom: 1px solid var(--line); }
-.kiosk-img-ph { width: 100%; height: 110px; display: flex; align-items: center; justify-content: center; font-size: 44px; background: #f3f4f6; border-bottom: 1px solid var(--line); }
-.kiosk-item .body { padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.kiosk-item .nm { font-weight: 700; }
-.kiosk-item .pr { color: var(--brand); font-weight: 800; font-size: 17px; }
+.kiosk-img { width: 100%; height: 82px; object-fit: cover; background: #fff; border-bottom: 1px solid var(--line); }
+.kiosk-img-ph { width: 100%; height: 82px; display: flex; align-items: center; justify-content: center; font-size: 34px; background: #f3f4f6; border-bottom: 1px solid var(--line); }
+.kiosk-item .body { padding: 7px 7px 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.kiosk-item .nm { font-weight: 700; font-size: 13.5px; }
+.kiosk-item .pr { color: var(--brand); font-weight: 800; font-size: 15px; }
 .kiosk-add {
   background: var(--brand); color: #fff; border: none; border-radius: 8px;
   padding: 9px 0; font-weight: 800; margin-top: auto;
