@@ -19,11 +19,30 @@ function todayStr() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// AdminPage only renders PosPanel while the "New Sale" tab is active
+// ({activeTab === "pos" && <PosPanel .../>}), so switching to another tab
+// unmounts it — plain useState would lose whatever was in the cart.
+// Stashing the in-progress sale in sessionStorage and restoring it on mount
+// means the cart survives a tab switch (and an accidental page refresh),
+// but still clears itself once the browser tab is closed.
+const POS_DRAFT_KEY = "bizflow-pos-draft";
+
+function loadPosDraft() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(POS_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function PosPanel({ role, shopId, defaultShopId, settings = {}, initialEdit, onEditConsumed }) {
   const [allItems, setAllItems] = useState([]);
-  const [cart, setCart] = useState({});
-  const [payment, setPayment] = useState("Cash");
-  const [saleDate, setSaleDate] = useState(todayStr());
+  const [draft] = useState(loadPosDraft);
+  const [cart, setCart] = useState(() => draft?.cart || {});
+  const [payment, setPayment] = useState(() => draft?.payment || "Cash");
+  const [saleDate, setSaleDate] = useState(() => draft?.saleDate || todayStr());
   const [pendingOrders, setPendingOrders] = useState([]);
   const [busy, setBusy] = useState(false);
   // "saved" (everyday toast) and "celebration" (₹1,000-mark modal) are two
@@ -38,8 +57,22 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   function scrollToCart() {
     cartCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  const [editId, setEditId] = useState(null);
+  const [editId, setEditId] = useState(() => draft?.editId || null);
   const [imgFailed, setImgFailed] = useState({});
+
+  // Keep the draft in sync so a tab switch (or accidental refresh) mid-sale
+  // doesn't lose what's already been added.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      sessionStorage.setItem(
+        POS_DRAFT_KEY,
+        JSON.stringify({ cart, payment, saleDate, editId })
+      );
+    } catch {
+      /* storage full/unavailable — not worth blocking the sale over */
+    }
+  }, [cart, payment, saleDate, editId]);
 
   // Both pieces of feedback stay up for 20 seconds (so the person
   // recording sales actually notices them) but can be dismissed early.
