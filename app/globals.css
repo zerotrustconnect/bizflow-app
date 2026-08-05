@@ -1974,3 +1974,128 @@ select.input { min-width: 0; padding-right: 10px; }
 @media (max-width: 420px) {
   .phone-cc-select { min-width: 82px; font-size: 13.5px; }
 }
+
+/* ---------- v35: Inventory Management — Stock List (card view) + Stock History ---------- */
+.inv-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 4px;
+}
+.inv-stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inv-stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.inv-stat-value { font-size: 22px; font-weight: 800; color: var(--ink); }
+.inv-stat-critical .inv-stat-value { color: var(--red); }
+.inv-stat-warning .inv-stat-value { color: var(--amber); }
+.inv-stat-healthy .inv-stat-value { color: var(--green); }
+@media (max-width: 640px) {
+  .inv-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+.inv-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.inv-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+.inv-card-bar { height: 5px; background: var(--green); }
+.inv-card-critical .inv-card-bar { background: var(--red); }
+.inv-card-warning .inv-card-bar { background: var(--amber); }
+.inv-card-healthy .inv-card-bar { background: var(--green); }
+.inv-card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+.inv-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.inv-card-name { font-size: 15px; font-weight: 800; margin: 0; }
+.inv-card-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: var(--green);
+  white-space: nowrap;
+}
+.inv-card-critical .inv-card-badge { background: #fef2f2; color: var(--red); }
+.inv-card-warning .inv-card-badge { background: #fffbeb; color: var(--amber); }
+
+.inv-card-stock {
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  margin-top: 4px;
+}
+.inv-card-critical .inv-card-stock { background: #fef2f2; border-color: #fecaca; }
+.inv-card-warning .inv-card-stock { background: #fffbeb; border-color: #fde68a; }
+.inv-card-healthy .inv-card-stock { background: #ecfdf5; border-color: #bbf7d0; }
+.inv-card-stock-label { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 2px; }
+.inv-card-stock-value { font-size: 17px; font-weight: 800; color: var(--ink); }
+.inv-card-stock-negative { color: var(--red); }
+.inv-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 12.5px;
+}
+.inv-card-meta-label { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 3px; }
+.inv-card-meta .link-btn { font-size: 12.5px; }
+
+/* Fix-stock wizard modal — extends .confirm-modal */
+.fix-stock-modal { max-width: min(440px, 94vw); text-align: left; }
+.fix-stock-current {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+.fix-stock-negative { color: var(--red); }
+.fix-stock-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+.fix-stock-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.fix-stock-option:has(input:checked) { border-color: var(--brand); background: #f0fdfa; }
+.fix-stock-summary { display: flex; flex-direction: column; gap: 8px; background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; }
+.fix-stock-summary > div { display: flex; justify-content: space-between; font-size: 13.5px; gap: 10px; }
+.fix-stock-summary span { color: var(--muted); }
+.fix-stock-new { color: var(--brand-dark); }
+.fix-stock-success { text-align: center; }
+.fix-stock-success-icon {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: #ecfdf5; color: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 800; margin: 0 auto 12px;
+}
+@media (max-width: 480px) {
+  .inv-card-grid { grid-template-columns: 1fr; }
+}

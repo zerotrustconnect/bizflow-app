@@ -12,6 +12,7 @@ import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { numberGuards } from "@/lib/validation";
+import { logStockHistory } from "@/lib/inventoryHistory";
 import SearchableSelect from "@/components/SearchableSelect";
 import PurchaseItemManager from "@/components/PurchaseItemManager";
 
@@ -229,6 +230,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
       ? { nextExpiry: Timestamp.fromDate(new Date(expiryStr + "T12:00:00")) }
       : {};
     if (match) {
+      const oldValue = Number(match.data().stock) || 0;
       await updateDoc(doc(db, "inventory", match.id), {
         stock: increment(q),
         unit: unitV,
@@ -236,8 +238,19 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
         updatedAt: serverTimestamp(),
         ...expiryPatch,
       });
+      logStockHistory({
+        itemId: match.id,
+        itemName: match.data().name || name,
+        shopId: match.data().shopId ?? null,
+        action: q >= 0 ? "purchased" : "adjusted",
+        quantityChange: q,
+        oldValue,
+        newValue: oldValue + q,
+        reason: q >= 0 ? "Purchase logged" : "Purchase edited — previous quantity reversed",
+        notes: "",
+      });
     } else {
-      await addDoc(collection(db, "inventory"), {
+      const ref = await addDoc(collection(db, "inventory"), {
         name: name.trim(),
         nameLower: name.toLowerCase().trim(),
         unit: unitV,
@@ -247,6 +260,17 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
         shopId: shopId || null,
         createdAt: serverTimestamp(),
         ...expiryPatch,
+      });
+      logStockHistory({
+        itemId: ref.id,
+        itemName: name.trim(),
+        shopId: shopId || null,
+        action: "purchased",
+        quantityChange: q,
+        oldValue: 0,
+        newValue: q,
+        reason: "Purchase logged (new item)",
+        notes: "",
       });
     }
   }
