@@ -1811,7 +1811,7 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .shop-hours-day { flex: 0 0 78px; font-weight: 700; font-size: 13px; }
 .shop-hours-closed { padding: 0; gap: 5px; flex: 0 0 68px; white-space: nowrap; font-size: 12.5px; }
-.shop-hours-row .input { width: 96px; flex: 0 0 96px; padding: 6px 8px; font-size: 12.5px; }
+.shop-hours-row .input { width: 132px; flex: 0 0 132px; padding: 6px 6px; font-size: 12.5px; }
 .shop-hours-to { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
 @media (max-width: 480px) {
   .shop-hours-row { flex-wrap: wrap; gap: 12px; padding: 8px 12px; }
