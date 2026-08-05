@@ -263,6 +263,16 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
     setCart({});
   }
 
+  async function clearOrder() {
+    if (lines.length === 0) return;
+    if (await confirmDialog("Clear the current order?", { title: "Clear order?", confirmText: "Clear", danger: true })) {
+      setCart({});
+      setPayment("Cash");
+      setSaleDate(todayStr());
+      setEditId(null);
+    }
+  }
+
   // Shared by every path that just recorded a same-day, non-edit sale
   // (manual "Record sale" and accepting an online/self-order) — computed
   // from todaySales as it stood *before* this sale (the listener hasn't
@@ -583,7 +593,14 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
             <span>{inr(total)}</span>
           </div>
 
-          <p className="label">Payment method</p>
+          <div className="row" style={{ justifyContent: "space-between", margin: 0 }}>
+            <p className="label" style={{ margin: 0 }}>Payment method</p>
+            {!(role === "owner" && !editId) && (
+              <button type="button" className="link-btn" disabled={lines.length === 0} onClick={clearOrder}>
+                Clear order
+              </button>
+            )}
+          </div>
           <div className="pay-toggle">
             <button type="button" className={"pay-btn" + (payment === "Cash" ? " active-cash" : "")} onClick={() => setPayment("Cash")}>
               💵 Cash
@@ -595,7 +612,12 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
 
           {role === "owner" && !editId && (
             <div style={{ marginBottom: 10 }}>
-              <label className="label">Sale date (owner can backdate)</label>
+              <div className="row" style={{ justifyContent: "space-between", margin: 0 }}>
+                <label className="label" style={{ margin: 0 }}>Sale date (owner can backdate)</label>
+                <button type="button" className="link-btn" disabled={lines.length === 0} onClick={clearOrder}>
+                  Clear order
+                </button>
+              </div>
               <input
                 className="input"
                 type="date"

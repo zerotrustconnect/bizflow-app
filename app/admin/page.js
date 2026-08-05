@@ -144,6 +144,14 @@ export default function AdminPage() {
     setTab("pos");
   }
 
+  // The New Sale cart draft (see PosPanel) is meant to survive a tab switch
+  // or accidental refresh, but not carry over past sign-out — the next
+  // person to sign in shouldn't see whatever was left in the cart.
+  function handleSignOut() {
+    if (typeof window !== "undefined") sessionStorage.removeItem("bizflow-pos-draft");
+    signOut(auth);
+  }
+
   // Land at the top of the page every time a tab is opened, instead of
   // keeping whatever scroll position was left from the previous tab.
   useEffect(() => {
@@ -244,7 +252,7 @@ export default function AdminPage() {
               >
                 View menu screen ↗
               </Link>
-              <button className="btn-topbar-signout" onClick={() => signOut(auth)}>Sign out</button>
+              <button className="btn-topbar-signout" onClick={handleSignOut}>Sign out</button>
             </div>
           </div>
         </div>
@@ -271,7 +279,7 @@ export default function AdminPage() {
               >
                 View menu screen ↗
               </Link>
-              <button className="btn-topbar-signout" onClick={() => signOut(auth)}>Sign out</button>
+              <button className="btn-topbar-signout" onClick={handleSignOut}>Sign out</button>
             </div>
           </div>
 
