@@ -274,6 +274,7 @@ export default function MenuDisplay() {
       <MenuHeader
         shopLogo={shopLogo}
         shopName={shopName}
+        shopHours={shopHours}
         view={view}
         pickView={pickView}
         selectedShop={selectedShop}
