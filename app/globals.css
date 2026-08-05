@@ -2190,47 +2190,49 @@ select.input { min-width: 0; padding-right: 10px; }
 .pos-list-qty { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 /* Split-pane New Sale layout: the category sidebar and Current Order card
-   never scroll at all — only the item grid/list does. Both columns are
-   stretched to the full height of a .pos-layout that's explicitly bounded
-   to the remaining viewport height (100vh minus the real, JS-measured
-   sticky-header height — see --sticky-h in AdminPage — minus the page
-   padding around it), so the row itself has nothing to scroll: any
-   overflow has to happen inside .kiosk-content or .pos-cart-card, each of
-   which gets its own overflow-y:auto. Only applies once .pos-layout is two
-   columns (see the 800px breakpoint above); below that the mini cart bar +
-   scroll-to-cart button take over, and the whole page scrolls normally. */
+   never scroll — only the item grid/list does.
+
+   .pos-layout gets an *explicit* height (not just max-height) equal to the
+   remaining viewport below the real, JS-measured sticky-header height (see
+   --sticky-h in AdminPage) minus the page padding. That's what actually
+   matters here: as long as the page's total content height stays at or
+   under the viewport, there's nothing for the page itself to scroll, which
+   means the "is the sticky card responding to scroll" question never even
+   comes up. Relying on .kiosk-content's own max-height to *indirectly* cap
+   the row (as an earlier version of this did, via align-items:start with
+   no height on .pos-layout) left the row's real height at the mercy of
+   which column happened to be taller — too fragile: a few extra category
+   buttons or a shop with more categories than usual and the row grows past
+   the viewport again, the page gains a few pixels of real scroll, and the
+   sticky elements are back to visibly moving before they catch. Pinning
+   .pos-layout's height directly removes that guesswork entirely.
+
+   .pos-cart-card stays position:sticky as a belt-and-suspenders fallback
+   (e.g. a pending-orders banner pushing things down) but has no
+   max-height/overflow-y of its own — that made it its own scroll
+   container, so a scroll-wheel gesture over it scrolled *its own
+   contents* instead of leaving it alone. Only applies once .pos-layout is
+   two columns (see the 800px breakpoint above); below that the mini cart
+   bar + scroll-to-cart button take over, and the whole page scrolls
+   normally. */
 @media (min-width: 801px) {
   .pos-layout {
     align-items: start;
+    height: calc(100vh - var(--sticky-h, 0px) - 48px);
     min-height: 420px;
   }
-  .pos-picker-col { display: flex; flex-direction: column; }
+  .pos-picker-col { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .pos-picker { flex: 1; min-height: 0; }
-  /* Belt and suspenders: bounding .kiosk-content's own height keeps the
-     *page* from ever needing to scroll in the first place (the normal
-     case), but the sidebar and cart also stay position:sticky so that if
-     the page's scroll height ever exceeds the viewport anyway — a very
-     short window, a pending-orders banner pushing things down, etc. — they
-     stay pinned to the viewport instead of scrolling away with it. Sticky
-     is a no-op (visually identical to their normal flow position) whenever
-     the page itself doesn't scroll, so combining both is always safe. */
   .pos-picker .kiosk-content {
-    max-height: calc(100vh - var(--sticky-h, 0px) - 48px);
+    height: 100%;
     overflow-y: auto;
   }
   .pos-picker .kiosk-sidebar {
     position: sticky;
     top: calc(var(--sticky-h, 0px) + 12px);
-    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
+    max-height: 100%;
+    overflow-y: auto;
   }
-  /* No max-height/overflow-y here on purpose: that made the card its own
-     scroll container, so a scroll-wheel gesture with the cursor resting
-     over it scrolled *its own contents* — hiding "Current order" / the
-     item list up top while only Payment/Date/Record sale stayed visible —
-     instead of doing nothing (what a genuinely static, pinned panel should
-     do). The cart rarely has enough lines to exceed the viewport; on the
-     rare screen where it does, it simply extends below the fold rather
-     than becoming its own tiny scroll area. */
   .pos-cart-card {
     position: sticky;
     top: calc(var(--sticky-h, 0px) + 12px);
