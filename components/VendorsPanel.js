@@ -8,10 +8,16 @@ import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
 import { matchShop } from "@/lib/constants";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards, nonNegativeOrNull, nonNegativeOrZero } from "@/lib/validation";
+import { parsePhone, formatPhone, isValidPhone, DEFAULT_DIAL } from "@/lib/phone";
+import PhoneField from "@/components/PhoneField";
 
 function blankForm() {
   return {
-    name: "", contactPerson: "", mobile: "", whatsapp: "", email: "",
+    name: "", contactPerson: "",
+    mobileDial: DEFAULT_DIAL, mobileNumber: "",
+    whatsappDial: DEFAULT_DIAL, whatsappNumber: "",
+    email: "",
     address: "", productsSupplied: "", creditPeriodDays: "", outstandingAmount: "",
     rating: "0", remarks: "",
   };
@@ -29,13 +35,17 @@ function Stars({ value }) {
 }
 
 function VendorFormModal({ vendor, shopId, onClose }) {
+  const mobileParsed = parsePhone(vendor?.mobile);
+  const whatsappParsed = parsePhone(vendor?.whatsapp);
   const [form, setForm] = useState(
     vendor
       ? {
           name: vendor.name || "",
           contactPerson: vendor.contactPerson || "",
-          mobile: vendor.mobile || "",
-          whatsapp: vendor.whatsapp || "",
+          mobileDial: mobileParsed.dial,
+          mobileNumber: mobileParsed.number,
+          whatsappDial: vendor.whatsapp ? whatsappParsed.dial : DEFAULT_DIAL,
+          whatsappNumber: whatsappParsed.number,
           email: vendor.email || "",
           address: vendor.address || "",
           productsSupplied: (vendor.productsSupplied || []).join(", "),
@@ -58,8 +68,16 @@ function VendorFormModal({ vendor, shopId, onClose }) {
       setError("Vendor name is required.");
       return;
     }
-    if (!form.mobile.trim()) {
+    if (!form.mobileNumber.trim()) {
       setError("Mobile number is required.");
+      return;
+    }
+    if (!isValidPhone(form.mobileDial, form.mobileNumber)) {
+      setError("Enter a valid mobile number.");
+      return;
+    }
+    if (!isValidPhone(form.whatsappDial, form.whatsappNumber)) {
+      setError("Enter a valid WhatsApp number.");
       return;
     }
     setBusy(true);
@@ -67,14 +85,14 @@ function VendorFormModal({ vendor, shopId, onClose }) {
     const payload = {
       name: form.name.trim(),
       contactPerson: form.contactPerson.trim(),
-      mobile: form.mobile.trim(),
-      whatsapp: form.whatsapp.trim(),
+      mobile: formatPhone(form.mobileDial, form.mobileNumber),
+      whatsapp: formatPhone(form.whatsappDial, form.whatsappNumber),
       email: form.email.trim(),
       address: form.address.trim(),
       productsSupplied: form.productsSupplied.split(",").map((s) => s.trim()).filter(Boolean),
-      creditPeriodDays: form.creditPeriodDays === "" ? null : Number(form.creditPeriodDays),
-      outstandingAmount: form.outstandingAmount === "" ? 0 : Number(form.outstandingAmount),
-      rating: Number(form.rating) || 0,
+      creditPeriodDays: nonNegativeOrNull(form.creditPeriodDays),
+      outstandingAmount: nonNegativeOrZero(form.outstandingAmount),
+      rating: Math.min(5, Math.max(0, Number(form.rating) || 0)),
       remarks: form.remarks.trim(),
     };
     try {
@@ -109,12 +127,23 @@ function VendorFormModal({ vendor, shopId, onClose }) {
             <input className="input" value={form.contactPerson} onChange={(e) => set("contactPerson", e.target.value)} />
           </div>
           <div className="pim-field">
-            <label className="label">Mobile Number *</label>
-            <input className="input" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} />
+            <PhoneField
+              label="Mobile Number"
+              required
+              dial={form.mobileDial}
+              number={form.mobileNumber}
+              onDialChange={(d) => set("mobileDial", d)}
+              onNumberChange={(n) => set("mobileNumber", n)}
+            />
           </div>
           <div className="pim-field">
-            <label className="label">WhatsApp Number</label>
-            <input className="input" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />
+            <PhoneField
+              label="WhatsApp Number"
+              dial={form.whatsappDial}
+              number={form.whatsappNumber}
+              onDialChange={(d) => set("whatsappDial", d)}
+              onNumberChange={(n) => set("whatsappNumber", n)}
+            />
           </div>
           <div className="pim-field">
             <label className="label">Email</label>
@@ -130,15 +159,27 @@ function VendorFormModal({ vendor, shopId, onClose }) {
           </div>
           <div className="pim-field-sm">
             <label className="label">Credit Period (days)</label>
-            <input className="input" type="number" value={form.creditPeriodDays} onChange={(e) => set("creditPeriodDays", e.target.value)} />
+            <input
+              className="input" type="number" min="0" step="1"
+              value={form.creditPeriodDays} onChange={(e) => set("creditPeriodDays", e.target.value)}
+              {...numberGuards()}
+            />
           </div>
           <div className="pim-field-sm">
             <label className="label">Outstanding Amount (₹)</label>
-            <input className="input" type="number" value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)} />
+            <input
+              className="input" type="number" min="0" step="0.01"
+              value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)}
+              {...numberGuards()}
+            />
           </div>
           <div className="pim-field-sm">
             <label className="label">Vendor Rating</label>
-            <input className="input" type="number" min="0" max="5" value={form.rating} onChange={(e) => set("rating", e.target.value)} />
+            <input
+              className="input" type="number" min="0" max="5" step="1"
+              value={form.rating} onChange={(e) => set("rating", e.target.value)}
+              {...numberGuards()}
+            />
           </div>
           <div className="pim-field" style={{ flexBasis: "100%" }}>
             <label className="label">Remarks</label>
@@ -176,7 +217,7 @@ function VendorRow({ vendor, purchaseSummary, onEdit, onDelete }) {
       <td data-label="Rating"><Stars value={vendor.rating} /></td>
       <td data-label="Contact">
         <div className="contact-btn-row">
-          {vendor.mobile && <a className="contact-btn" href={`tel:${vendor.mobile}`}><span>📞</span> Call</a>}
+          {vendor.mobile && <a className="contact-btn" href={`tel:${vendor.mobile.replace(/\s+/g, "")}`}><span>📞</span> Call</a>}
           {vendor.whatsapp && (
             <a className="contact-btn" href={`https://wa.me/${vendor.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
               <span>💬</span> WhatsApp

@@ -14,6 +14,7 @@ import {
 } from "@/lib/constants";
 import { fileToResizedDataUrl } from "@/lib/image";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards } from "@/lib/validation";
 import CategoryManager from "@/components/CategoryManager";
 import { downloadTemplate, parseMenuWorkbook } from "@/lib/menuBulkImport";
 
@@ -207,7 +208,7 @@ export default function MenuManager({ role, shopId, defaultShopId, shops = [], s
   }
 
   async function changePrice(item) {
-    const next = await promptDialog(`New selling price for ${item.name}:`, { title: "Edit price", defaultValue: item.price, placeholder: "₹" });
+    const next = await promptDialog(`New selling price for ${item.name}:`, { title: "Edit price", defaultValue: item.price, placeholder: "₹", numeric: true, min: 0, step: "0.01" });
     if (next === null) return;
     const n = Number(next);
     if (isNaN(n) || n < 0) return alert("Enter a valid price.");
@@ -222,7 +223,7 @@ export default function MenuManager({ role, shopId, defaultShopId, shops = [], s
     if (item.taxEnabled) {
       await updateDoc(doc(db, "menuItems", item.id), { taxEnabled: false });
     } else {
-      const rate = await promptDialog(`Tax rate % for ${item.name}:`, { title: "Set tax rate", defaultValue: item.taxRate || 5, placeholder: "%" });
+      const rate = await promptDialog(`Tax rate % for ${item.name}:`, { title: "Set tax rate", defaultValue: item.taxRate || 5, placeholder: "%", numeric: true, min: 0, step: "0.1" });
       if (rate === null) return;
       await updateDoc(doc(db, "menuItems", item.id), {
         taxEnabled: true,
@@ -372,7 +373,7 @@ export default function MenuManager({ role, shopId, defaultShopId, shops = [], s
           <div className="row">
             <div style={{ flex: 1, minWidth: 100 }}>
               <label className="label">Selling price (₹) *</label>
-              <input className="input" type="number" min="0" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15" required />
+              <input className="input" type="number" min="0" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15" required {...numberGuards()} />
             </div>
             <div style={{ minWidth: 180 }}>
               <label className="label">Photo (optional)</label>
@@ -399,6 +400,7 @@ export default function MenuManager({ role, shopId, defaultShopId, shops = [], s
                   onChange={(e) => setTaxRate(e.target.value)}
                   placeholder="% rate"
                   disabled={!taxEnabled}
+                  {...numberGuards()}
                 />
               </div>
             </div>

@@ -54,7 +54,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   const fmtD = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   async function useStock(i) {
-    const n = await promptDialog(`How much ${i.name} was used?`, { title: "Use stock", placeholder: i.unit || "units" });
+    const n = await promptDialog(`How much ${i.name} was used?`, { title: "Use stock", placeholder: i.unit || "units", numeric: true, min: 0, step: "0.01" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q <= 0) return alert("Enter a valid quantity.");
@@ -62,7 +62,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   }
 
   async function setStock(i) {
-    const n = await promptDialog(`Set current stock of ${i.name}:`, { title: "Set stock", defaultValue: i.stock, placeholder: i.unit || "units" });
+    const n = await promptDialog(`Set current stock of ${i.name}:`, { title: "Set stock", defaultValue: i.stock, placeholder: i.unit || "units", numeric: true, min: 0, step: "0.01" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q < 0) return alert("Enter a valid quantity.");
@@ -70,7 +70,7 @@ export default function InventoryPanel({ shopId, defaultShopId }) {
   }
 
   async function setLevel(i) {
-    const n = await promptDialog(`Alert me when ${i.name} stock is at or below:`, { title: "Set low-stock alert", defaultValue: i.lowThreshold ?? 2, placeholder: i.unit || "units" });
+    const n = await promptDialog(`Alert me when ${i.name} stock is at or below:`, { title: "Set low-stock alert", defaultValue: i.lowThreshold ?? 2, placeholder: i.unit || "units", numeric: true, min: 0, step: "0.01" });
     if (n === null) return;
     const q = Number(n);
     if (isNaN(q) || q < 0) return alert("Enter a valid number.");

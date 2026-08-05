@@ -12,6 +12,7 @@ import { matchShop, EXPENSE_CATEGORIES, effectiveCategories } from "@/lib/consta
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards } from "@/lib/validation";
 import CategoryManager from "@/components/CategoryManager";
 import {
   validateAttachmentFile, uploadAttachment, deleteAttachment, fmtBytes, describeStorageError,
@@ -359,7 +360,7 @@ export default function OpExPanel({ role, shopId, defaultShopId, shops = [], set
           </div>
           <div style={{ minWidth: 120 }}>
             <label className="label">Amount (₹)</label>
-            <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required />
+            <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required {...numberGuards()} />
           </div>
           <div style={{ minWidth: 150 }}>
             <label className="label">Date{!isOwner && " (today only)"}</label>

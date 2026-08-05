@@ -7,6 +7,9 @@ import { fileToResizedDataUrl } from "@/lib/image";
 import SearchableSelect from "@/components/SearchableSelect";
 import { BUSINESS_TYPES, INDIAN_STATES, WEEK_DAYS, defaultShopHours } from "@/lib/constants";
 import { to12h, todayKey, openNowInfo } from "@/lib/hours";
+import { numberGuards } from "@/lib/validation";
+import { parsePhone, formatPhone, isValidPhone, DEFAULT_DIAL } from "@/lib/phone";
+import PhoneField from "@/components/PhoneField";
 
 // ---------- small helpers ----------
 
@@ -125,7 +128,7 @@ function DetailsCard({ shop, onEdit }) {
 
 function ContactButtons({ shop }) {
   const buttons = [
-    shop.mobile && { label: "Call", icon: "📞", href: `tel:${shop.mobile}` },
+    shop.mobile && { label: "Call", icon: "📞", href: `tel:${shop.mobile.replace(/\s+/g, "")}` },
     shop.whatsapp && { label: "WhatsApp", icon: "💬", href: `https://wa.me/${shop.whatsapp.replace(/[^0-9]/g, "")}` },
     shop.email && { label: "Email", icon: "📧", href: `mailto:${shop.email}` },
     shop.mapsLink && { label: "Open Maps", icon: "📍", href: shop.mapsLink },
@@ -174,14 +177,20 @@ function Section({ title, defaultOpen = false, children }) {
 export function ShopDetailsModal({ shop, shopId, onClose }) {
   const s = shop || {};
   const a = s.address || {};
+  const mobileParsed = parsePhone(s.mobile);
+  const altMobileParsed = parsePhone(s.altMobile);
+  const whatsappParsed = parsePhone(s.whatsapp);
   const [form, setForm] = useState({
     name: s.name || "",
     businessType: s.businessType || "",
     ownerName: s.ownerName || "",
     managerName: s.managerName || "",
-    mobile: s.mobile || "",
-    altMobile: s.altMobile || "",
-    whatsapp: s.whatsapp || "",
+    mobileDial: mobileParsed.dial,
+    mobileNumber: mobileParsed.number,
+    altMobileDial: s.altMobile ? altMobileParsed.dial : DEFAULT_DIAL,
+    altMobileNumber: altMobileParsed.number,
+    whatsappDial: s.whatsapp ? whatsappParsed.dial : DEFAULT_DIAL,
+    whatsappNumber: whatsappParsed.number,
     email: s.email || "",
     website: s.website || "",
     doorNo: a.doorNo || "",
@@ -243,6 +252,18 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
       setError("Shop name is required.");
       return;
     }
+    if (!isValidPhone(form.mobileDial, form.mobileNumber)) {
+      setError("Enter a valid mobile number.");
+      return;
+    }
+    if (!isValidPhone(form.altMobileDial, form.altMobileNumber)) {
+      setError("Enter a valid alternate mobile number.");
+      return;
+    }
+    if (!isValidPhone(form.whatsappDial, form.whatsappNumber)) {
+      setError("Enter a valid WhatsApp number.");
+      return;
+    }
     setBusy(true);
     setError("");
     const patch = {
@@ -250,9 +271,9 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
       businessType: form.businessType,
       ownerName: form.ownerName,
       managerName: form.managerName,
-      mobile: form.mobile,
-      altMobile: form.altMobile,
-      whatsapp: form.whatsapp,
+      mobile: formatPhone(form.mobileDial, form.mobileNumber),
+      altMobile: formatPhone(form.altMobileDial, form.altMobileNumber),
+      whatsapp: formatPhone(form.whatsappDial, form.whatsappNumber),
       email: form.email,
       website: form.website,
       address: {
@@ -308,9 +329,33 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
             </Field>
             <Field label="Owner Name"><input className="input" value={form.ownerName} onChange={(e) => set("ownerName", e.target.value)} /></Field>
             <Field label="Manager Name"><input className="input" value={form.managerName} onChange={(e) => set("managerName", e.target.value)} /></Field>
-            <Field label="Mobile Number"><input className="input" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} /></Field>
-            <Field label="Alternate Mobile"><input className="input" value={form.altMobile} onChange={(e) => set("altMobile", e.target.value)} /></Field>
-            <Field label="WhatsApp Number"><input className="input" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></Field>
+            <div className="pim-field">
+              <PhoneField
+                label="Mobile Number"
+                dial={form.mobileDial}
+                number={form.mobileNumber}
+                onDialChange={(d) => set("mobileDial", d)}
+                onNumberChange={(n) => set("mobileNumber", n)}
+              />
+            </div>
+            <div className="pim-field">
+              <PhoneField
+                label="Alternate Mobile"
+                dial={form.altMobileDial}
+                number={form.altMobileNumber}
+                onDialChange={(d) => set("altMobileDial", d)}
+                onNumberChange={(n) => set("altMobileNumber", n)}
+              />
+            </div>
+            <div className="pim-field">
+              <PhoneField
+                label="WhatsApp Number"
+                dial={form.whatsappDial}
+                number={form.whatsappNumber}
+                onDialChange={(d) => set("whatsappDial", d)}
+                onNumberChange={(n) => set("whatsappNumber", n)}
+              />
+            </div>
             <Field label="Email Address"><input className="input" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} /></Field>
             <Field label="Website"><input className="input" value={form.website} onChange={(e) => set("website", e.target.value)} /></Field>
           </div>
@@ -427,7 +472,13 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
                 <span>Yes</span>
               </label>
             </Field>
-            <Field label="GST Percentage" small><input className="input" type="number" value={form.gstPercent} onChange={(e) => set("gstPercent", e.target.value)} /></Field>
+            <Field label="GST Percentage" small>
+              <input
+                className="input" type="number" min="0" max="100" step="0.1"
+                value={form.gstPercent} onChange={(e) => set("gstPercent", e.target.value)}
+                {...numberGuards()}
+              />
+            </Field>
             <Field label="Invoice Prefix" small><input className="input" value={form.invoicePrefix} onChange={(e) => set("invoicePrefix", e.target.value)} /></Field>
           </div>
         </Section>

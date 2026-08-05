@@ -11,6 +11,7 @@ import { matchShop, PURCHASE_CATEGORIES, PURCHASE_UNITS, effectiveCategories } f
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards } from "@/lib/validation";
 import SearchableSelect from "@/components/SearchableSelect";
 import PurchaseItemManager from "@/components/PurchaseItemManager";
 
@@ -383,7 +384,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
 
             <div className="pim-field pim-field-sm">
               <label className="label">Quantity</label>
-              <input className="input" type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="5" required />
+              <input className="input" type="number" min="0" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="5" required {...numberGuards()} />
             </div>
 
             <div className="pim-field pim-field-sm">
@@ -403,7 +404,7 @@ export default function PurchasesPanel({ role, shopId, defaultShopId, shops = []
 
             <div className="pim-field pim-field-sm">
               <label className="label">Amount (₹)</label>
-              <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required />
+              <input className="input" type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="500" required {...numberGuards()} />
               {rate != null && <p className="muted" style={{ marginTop: 4 }}>{inr(rate)} / {unit || "unit"}</p>}
             </div>
 

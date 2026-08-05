@@ -12,6 +12,7 @@ import { assetDepreciation, portfolioDepreciation } from "@/lib/depreciation";
 import { downloadCsv } from "@/lib/csv";
 import { buildReportPdf } from "@/lib/pdf";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards } from "@/lib/validation";
 import CategoryManager from "@/components/CategoryManager";
 import SearchableSelect from "@/components/SearchableSelect";
 import {
@@ -319,11 +320,11 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
           </div>
           <div style={{ minWidth: 100 }}>
             <label className="label">Quantity (optional)</label>
-            <input className="input" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="1" />
+            <input className="input" type="number" min="1" step="1" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="1" {...numberGuards()} />
           </div>
           <div style={{ minWidth: 130 }}>
             <label className="label">Cost (₹)</label>
-            <input className="input" type="number" min="0" step="1" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="50000" required />
+            <input className="input" type="number" min="0" step="1" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="50000" required {...numberGuards()} />
           </div>
           <div style={{ minWidth: 150 }}>
             <label className="label">Purchase date</label>
@@ -338,7 +339,7 @@ export default function CapExPanel({ role, shopId, defaultShopId, shops = [], se
           </div>
           <div style={{ minWidth: 130 }}>
             <label className="label">Useful life (years)</label>
-            <input className="input" type="number" min="1" step="1" value={usefulLifeYears} onChange={(e) => setUsefulLifeYears(e.target.value)} placeholder="5" required />
+            <input className="input" type="number" min="1" step="1" value={usefulLifeYears} onChange={(e) => setUsefulLifeYears(e.target.value)} placeholder="5" required {...numberGuards()} />
           </div>
           <div style={{ flex: 2, minWidth: 200 }}>
             <label className="label">Notes / supplier (optional)</label>

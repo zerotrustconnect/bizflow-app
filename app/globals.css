@@ -1961,3 +1961,16 @@ select.input { min-width: 0; padding-right: 10px; }
 @media (max-width: 480px) {
   .staff-access-btn { width: 34px; height: 34px; font-size: 14px; }
 }
+
+/* ---------- v34: PhoneField (country code + number) ---------- */
+.phone-field-row { display: flex; gap: 8px; }
+.phone-cc-select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 92px;
+  padding-right: 8px;
+}
+.phone-number-input { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 420px) {
+  .phone-cc-select { min-width: 82px; font-size: 13.5px; }
+}

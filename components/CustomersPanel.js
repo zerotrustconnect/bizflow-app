@@ -8,18 +8,30 @@ import { db } from "@/lib/firebase";
 import { inr } from "@/lib/format";
 import { matchShop } from "@/lib/constants";
 import { confirmDialog } from "@/lib/confirmDialog";
+import { numberGuards, nonNegativeOrZero } from "@/lib/validation";
+import { parsePhone, formatPhone, isValidPhone, DEFAULT_DIAL } from "@/lib/phone";
+import PhoneField from "@/components/PhoneField";
 
 function blankForm() {
-  return { name: "", mobile: "", whatsapp: "", email: "", address: "", outstandingAmount: "", remarks: "" };
+  return {
+    name: "",
+    mobileDial: DEFAULT_DIAL, mobileNumber: "",
+    whatsappDial: DEFAULT_DIAL, whatsappNumber: "",
+    email: "", address: "", outstandingAmount: "", remarks: "",
+  };
 }
 
 function CustomerFormModal({ customer, shopId, onClose }) {
+  const mobileParsed = parsePhone(customer?.mobile);
+  const whatsappParsed = parsePhone(customer?.whatsapp);
   const [form, setForm] = useState(
     customer
       ? {
           name: customer.name || "",
-          mobile: customer.mobile || "",
-          whatsapp: customer.whatsapp || "",
+          mobileDial: mobileParsed.dial,
+          mobileNumber: mobileParsed.number,
+          whatsappDial: customer.whatsapp ? whatsappParsed.dial : DEFAULT_DIAL,
+          whatsappNumber: whatsappParsed.number,
           email: customer.email || "",
           address: customer.address || "",
           outstandingAmount: customer.outstandingAmount != null ? String(customer.outstandingAmount) : "",
@@ -39,19 +51,27 @@ function CustomerFormModal({ customer, shopId, onClose }) {
       setError("Customer name is required.");
       return;
     }
-    if (!form.mobile.trim()) {
+    if (!form.mobileNumber.trim()) {
       setError("Mobile number is required.");
+      return;
+    }
+    if (!isValidPhone(form.mobileDial, form.mobileNumber)) {
+      setError("Enter a valid mobile number.");
+      return;
+    }
+    if (!isValidPhone(form.whatsappDial, form.whatsappNumber)) {
+      setError("Enter a valid WhatsApp number.");
       return;
     }
     setBusy(true);
     setError("");
     const payload = {
       name: form.name.trim(),
-      mobile: form.mobile.trim(),
-      whatsapp: form.whatsapp.trim(),
+      mobile: formatPhone(form.mobileDial, form.mobileNumber),
+      whatsapp: formatPhone(form.whatsappDial, form.whatsappNumber),
       email: form.email.trim(),
       address: form.address.trim(),
-      outstandingAmount: form.outstandingAmount === "" ? 0 : Number(form.outstandingAmount),
+      outstandingAmount: nonNegativeOrZero(form.outstandingAmount),
       remarks: form.remarks.trim(),
     };
     try {
@@ -82,12 +102,23 @@ function CustomerFormModal({ customer, shopId, onClose }) {
             <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} />
           </div>
           <div className="pim-field">
-            <label className="label">Mobile Number *</label>
-            <input className="input" value={form.mobile} onChange={(e) => set("mobile", e.target.value)} />
+            <PhoneField
+              label="Mobile Number"
+              required
+              dial={form.mobileDial}
+              number={form.mobileNumber}
+              onDialChange={(d) => set("mobileDial", d)}
+              onNumberChange={(n) => set("mobileNumber", n)}
+            />
           </div>
           <div className="pim-field">
-            <label className="label">WhatsApp Number</label>
-            <input className="input" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} />
+            <PhoneField
+              label="WhatsApp Number"
+              dial={form.whatsappDial}
+              number={form.whatsappNumber}
+              onDialChange={(d) => set("whatsappDial", d)}
+              onNumberChange={(n) => set("whatsappNumber", n)}
+            />
           </div>
           <div className="pim-field">
             <label className="label">Email</label>
@@ -99,7 +130,11 @@ function CustomerFormModal({ customer, shopId, onClose }) {
           </div>
           <div className="pim-field-sm">
             <label className="label">Outstanding Amount (₹)</label>
-            <input className="input" type="number" value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)} />
+            <input
+              className="input" type="number" min="0" step="0.01"
+              value={form.outstandingAmount} onChange={(e) => set("outstandingAmount", e.target.value)}
+              {...numberGuards()}
+            />
           </div>
           <div className="pim-field" style={{ flexBasis: "100%" }}>
             <label className="label">Remarks</label>
@@ -128,7 +163,7 @@ function CustomerRow({ customer, onEdit, onDelete }) {
       </td>
       <td data-label="Contact">
         <div className="contact-btn-row">
-          {customer.mobile && <a className="contact-btn" href={`tel:${customer.mobile}`}><span>📞</span> Call</a>}
+          {customer.mobile && <a className="contact-btn" href={`tel:${customer.mobile.replace(/\s+/g, "")}`}><span>📞</span> Call</a>}
           {customer.whatsapp && (
             <a className="contact-btn" href={`https://wa.me/${customer.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer">
               <span>💬</span> WhatsApp

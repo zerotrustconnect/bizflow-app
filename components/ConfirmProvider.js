@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { registerConfirmHandler } from "@/lib/confirmDialog";
 import { registerPromptHandler } from "@/lib/promptDialog";
+import { numberGuards } from "@/lib/validation";
 
 export default function ConfirmProvider({ children }) {
   // { mode: "confirm" | "prompt", message, title, confirmText, cancelText,
@@ -35,6 +36,10 @@ export default function ConfirmProvider({ children }) {
     e?.preventDefault();
     const v = inputValue.trim();
     if (req.required !== false && !v) return;
+    if (req.numeric && v !== "") {
+      const n = Number(v);
+      if (isNaN(n) || n < (req.min ?? 0)) return;
+    }
     close(v);
   }
 
@@ -52,11 +57,16 @@ export default function ConfirmProvider({ children }) {
             <form onSubmit={submitPrompt}>
               <input
                 className="input"
+                type={req.numeric ? "number" : "text"}
+                inputMode={req.numeric ? "decimal" : undefined}
+                min={req.numeric ? (req.min ?? 0) : undefined}
+                step={req.numeric ? (req.step ?? "any") : undefined}
                 autoFocus
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 placeholder={req.placeholder || ""}
                 style={{ marginBottom: 20 }}
+                {...(req.numeric ? numberGuards() : {})}
               />
               <div className="confirm-modal-actions">
                 <button type="button" className="btn-small" onClick={() => close(null)}>{req.cancelText || "Cancel"}</button>
