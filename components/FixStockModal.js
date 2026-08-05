@@ -7,19 +7,23 @@ import { logStockHistory } from "@/lib/inventoryHistory";
 import { numberGuards } from "@/lib/validation";
 
 const REASONS = [
-  { value: "used_too_much", label: "I used more stock than logged (overage)" },
-  { value: "manual_error", label: "Incorrect manual entry earlier" },
-  { value: "purchase_not_logged", label: "A purchase wasn't logged in time" },
+  { value: "inventory_mismatch", label: "Inventory mismatch (counted wrong)" },
+  { value: "damage_spoilage", label: "Damage/spoilage" },
+  { value: "theft_loss", label: "Theft/loss" },
+  { value: "system_error", label: "System error" },
   { value: "other", label: "Something else" },
 ];
 
-// Negative-stock fix wizard: reason → fix option → confirm → success.
+// "Adjust Stock" wizard — Feature spec's Interaction 3: reason → fix option
+// → confirm → success. Used both for the ordinary "Adjust Stock" action on
+// any item and for correcting a negative balance (same workflow either way).
 // `item` is the inventory doc ({ id, name, stock, unit, ... }).
 export default function FixStockModal({ item, onClose }) {
   const unit = item.unit || "units";
   const FIX_OPTIONS = [
-    { value: "adjust_to_zero", label: `Adjust to 0 ${unit} (recommended)` },
-    { value: "manual_amount", label: "Set to a specific amount" },
+    { value: "set_to_zero", label: `Set to 0 ${unit}` },
+    { value: "set_to_reorder", label: `Set to reorder point (${item.lowThreshold ?? 0} ${unit})` },
+    { value: "manual_amount", label: "Enter custom amount" },
   ];
 
   const [step, setStep] = useState("reason");
@@ -37,7 +41,10 @@ export default function FixStockModal({ item, onClose }) {
     return () => clearTimeout(t);
   }, [undoLeft]);
 
-  const newValue = fixOption === "manual_amount" ? Number(customAmount) || 0 : 0;
+  const newValue =
+    fixOption === "manual_amount" ? Number(customAmount) || 0 :
+    fixOption === "set_to_reorder" ? Number(item.lowThreshold) || 0 :
+    0;
 
   async function confirmFix() {
     setBusy(true);
@@ -103,7 +110,7 @@ export default function FixStockModal({ item, onClose }) {
   return (
     <div className="kiosk-overlay" onClick={onClose}>
       <div className="confirm-modal fix-stock-modal" onClick={(e) => e.stopPropagation()}>
-        <p className="confirm-modal-title">Fix {item.name} stock</p>
+        <p className="confirm-modal-title">Adjust {item.name} stock</p>
 
         <div className="fix-stock-current">
           <span className="muted">Current stock</span>
@@ -145,7 +152,7 @@ export default function FixStockModal({ item, onClose }) {
                     type="radio"
                     name="fs-fix"
                     checked={fixOption === o.value}
-                    onChange={() => { setFixOption(o.value); if (o.value === "adjust_to_zero") setCustomAmount("0"); }}
+                    onChange={() => setFixOption(o.value)}
                   />
                   <span>{o.label}</span>
                 </label>
@@ -182,7 +189,7 @@ export default function FixStockModal({ item, onClose }) {
               <div><span>Reason</span><strong>{REASONS.find((r) => r.value === reason)?.label}</strong></div>
             </div>
             <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-              ⚠️ This updates inventory and is logged in Stock History.
+              ⚠️ This updates inventory and is logged in the Transaction Log.
             </p>
             {err && <p className="error" style={{ marginTop: 8 }}>⚠️ {err}</p>}
             <div className="confirm-modal-actions">
