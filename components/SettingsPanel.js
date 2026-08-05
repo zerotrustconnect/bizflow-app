@@ -10,12 +10,12 @@ import { fileToResizedDataUrl } from "@/lib/image";
 import BackupPanel from "@/components/BackupPanel";
 import { confirmDialog } from "@/lib/confirmDialog";
 import { promptDialog } from "@/lib/promptDialog";
-import MyShopPanel, { ShopDetailsModal } from "@/components/MyShopPanel";
+import { ShopDetailsModal } from "@/components/MyShopPanel";
+import MyShopTab from "@/components/MyShopTab";
 import pkg from "@/package.json";
 
 const TABS = [
-  { id: "general", label: "General" },
-  { id: "business", label: "Business" },
+  { id: "myshop", label: "My Shop" },
   { id: "payments", label: "Payments" },
   { id: "customer", label: "Customer" },
   { id: "users", label: "Users" },
@@ -24,7 +24,7 @@ const TABS = [
 ];
 
 export default function SettingsPanel({ settings, shops, shopId, defaultShopId, userEmail, isSuper = false }) {
-  const [tab, setTab] = useState("general");
+  const [tab, setTab] = useState("myshop");
   const [shopName, setShopName] = useState("");
   const [editingShop, setEditingShop] = useState(null); // shop object being edited, or null
   const [owners, setOwners] = useState((settings.ownerEmails || [userEmail]).join(", "));
@@ -162,8 +162,6 @@ export default function SettingsPanel({ settings, shops, shopId, defaultShopId, 
     }
   }
 
-  const currentShop = shops.find((s) => s.id === shopId) || null;
-
   return (
     <div>
       <div className="subtabs">
@@ -174,47 +172,11 @@ export default function SettingsPanel({ settings, shops, shopId, defaultShopId, 
         ))}
       </div>
 
-      {tab === "general" && (
-        currentShop ? (
-          <>
-            <div className="card" style={{ marginBottom: 16 }}>
-              <p className="section-title" style={{ marginTop: 0 }}>Shop information</p>
-              <div className="shop-detail-row">
-                <span className="shop-detail-label">Business Name</span>
-                <span className="shop-detail-value">{currentShop.name || "—"}</span>
-              </div>
-              <div className="shop-detail-row">
-                <span className="shop-detail-label">Owner</span>
-                <span className="shop-detail-value">{currentShop.ownerName || "—"}</span>
-              </div>
-              <div className="shop-detail-row">
-                <span className="shop-detail-label">Mobile</span>
-                <span className="shop-detail-value">{currentShop.mobile || "—"}</span>
-              </div>
-              <div className="shop-detail-row">
-                <span className="shop-detail-label">Business Type</span>
-                <span className="shop-detail-value">{currentShop.businessType || "—"}</span>
-              </div>
-            </div>
-            <div className="card">
-              <p className="section-title" style={{ marginTop: 0 }}>Quick actions</p>
-              <div className="row-actions">
-                <button className="btn" onClick={() => setEditingShop(currentShop)}>✏️ Edit Shop Details</button>
-                <label className="btn-small" style={{ cursor: "pointer" }}>
-                  🖼️ Change Logo
-                  <input type="file" accept="image/*" hidden onChange={(e) => onPickLogo(e, currentShop)} />
-                </label>
-              </div>
-            </div>
-            <p className="muted" style={{ textAlign: "center", marginTop: 24 }}>BizFlowApp v{pkg.version}</p>
-          </>
-        ) : (
-          <MyShopPanel shopId={shopId} shops={shops} />
-        )
-      )}
-
-      {tab === "business" && (
-        <MyShopPanel shopId={shopId} shops={shops} />
+      {tab === "myshop" && (
+        <>
+          <MyShopTab shopId={shopId} shops={shops} />
+          <p className="muted" style={{ textAlign: "center", marginTop: 24 }}>BizFlowApp v{pkg.version}</p>
+        </>
       )}
 
       {tab === "payments" && (

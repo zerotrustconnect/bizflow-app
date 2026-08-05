@@ -1719,6 +1719,72 @@ select.input { min-width: 0; padding-right: 10px; }
 }
 .contact-btn:hover { background: #ccfbf1; }
 
+/* ---------- v38: Settings > My Shop tab ---------- */
+
+/* Hero card: logo, name, owner/phone, live open/closed status, actions. */
+.shop-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.shop-card:hover { border-color: var(--brand); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); }
+.shop-card-header { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.shop-card-logo { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; border: 2px solid var(--brand); background: #fff; flex-shrink: 0; }
+.shop-card-logo-ph { display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.shop-card-title { font-size: 20px; font-weight: 700; color: var(--ink); }
+.shop-card-contact {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-bottom: 14px; padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.shop-card-contact-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #334155; }
+.shop-card-contact-label { color: var(--muted); }
+.shop-card-contact-value { color: var(--ink); font-weight: 600; }
+.shop-card-status { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; font-weight: 700; flex-wrap: wrap; }
+.shop-card-status-dot { font-size: 16px; animation: shopStatusPulse 2s infinite; }
+@keyframes shopStatusPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.shop-card-status-hours { color: var(--muted); font-weight: 500; }
+.shop-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.shop-card-logo-btn { cursor: pointer; }
+
+/* Details table + Quick actions side by side on wide screens. */
+.my-shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-top: 16px; }
+@media (max-width: 768px) {
+  .my-shop-grid { grid-template-columns: 1fr; }
+}
+
+.shop-details-actions {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+}
+.shop-details-feedback { color: var(--green); font-weight: 700; font-size: 13px; }
+.btn-whatsapp:hover:not(:disabled) { border-color: var(--green); color: var(--green); background: #f0fdf4; }
+
+.shop-tab-feedback {
+  background: #f0fdf4; border: 1px solid #86efac; color: #15803d;
+  border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 13.5px; margin-bottom: 14px;
+}
+
+/* Quick actions — 4 cols desktop, 2 cols mobile, per spec. */
+.quick-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.quick-action-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 10px; min-height: 44px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  cursor: pointer; font-size: 12px; font-weight: 600; color: #334155; text-align: center;
+  transition: all 0.15s;
+}
+.quick-action-btn:hover { border-color: var(--brand); background: #f0fdfa; color: var(--brand-dark); }
+.quick-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.quick-action-btn:disabled:hover { border-color: var(--line); background: #fff; color: #334155; }
+.quick-action-btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+.quick-action-btn.primary:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.quick-action-icon { font-size: 22px; }
+
+@media (max-width: 480px) {
+  .quick-actions-grid { grid-template-columns: repeat(2, 1fr); }
+  .shop-card-header { flex-direction: column; text-align: center; }
+  .shop-card-logo { width: 64px; height: 64px; }
+}
+
 /* Shop details / vendor edit modal — bigger than the standard confirm-modal
    since it holds many sections; scrolls internally on shorter screens. */
 .shop-modal { max-width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; text-align: left; }
@@ -1740,12 +1806,19 @@ select.input { min-width: 0; padding-right: 10px; }
 /* Business Hours editor. */
 .shop-hours-list { display: flex; flex-direction: column; gap: 8px; }
 .shop-hours-row {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 8px 12px; background: #f8fafc; border: 1px solid var(--line); border-radius: 9px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 9px;
 }
-.shop-hours-day { flex: 0 0 100px; font-weight: 700; font-size: 13.5px; }
-.shop-hours-closed { padding: 0; gap: 6px; flex: 0 0 auto; }
-.shop-hours-row .input { width: auto; flex: 0 0 auto; padding: 7px 10px; }
+.shop-hours-day { flex: 0 0 78px; font-weight: 700; font-size: 13px; }
+.shop-hours-closed { padding: 0; gap: 5px; flex: 0 0 68px; white-space: nowrap; font-size: 12.5px; }
+.shop-hours-row .input { width: 96px; flex: 0 0 96px; padding: 6px 8px; font-size: 12.5px; }
+.shop-hours-to { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
+@media (max-width: 480px) {
+  .shop-hours-row { flex-wrap: wrap; gap: 12px; padding: 8px 12px; }
+  .shop-hours-day { flex: 0 0 100px; font-size: 13.5px; }
+  .shop-hours-closed { flex: 0 0 auto; font-size: 13px; }
+  .shop-hours-row .input { width: auto; flex: 0 0 auto; padding: 7px 10px; font-size: 13.5px; }
+}
 
 /* Vendors / Customers — now a .table.table-cards list (see VendorsPanel.js
    / CustomersPanel.js), matching Menu Items' table with column headers.
