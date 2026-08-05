@@ -43,17 +43,21 @@ export default function BulkActionModal({ kind, items, onClose, onDone }) {
     });
   }, [items, isUsage, action, value]);
 
+  // Checked live as the quantity is typed, not just after saving — the
+  // person should see this before they commit, not as a browser alert()
+  // afterwards.
+  const negativeWarnings = useMemo(
+    () => (quantity === "" ? [] : preview.filter((p) => p.next < 0).map((p) => `${p.item.name}: stock is now negative`)),
+    [preview, quantity]
+  );
+
   async function confirm() {
     if (needsValue && (quantity === "" || isNaN(value))) { setErr("Enter a quantity."); return; }
     setBusy(true);
     setErr("");
     try {
-      if (isUsage) {
-        const res = await bulkLogUsage(items, value, reason);
-        if (res.warnings.length) alert(res.warnings.join("\n"));
-      } else {
-        await bulkAdjust(items, action, value, reason);
-      }
+      if (isUsage) await bulkLogUsage(items, value, reason);
+      else await bulkAdjust(items, action, value, reason);
       onDone && onDone();
       onClose();
     } catch (e) {
@@ -116,6 +120,12 @@ export default function BulkActionModal({ kind, items, onClose, onDone }) {
             </div>
           ))}
         </div>
+
+        {negativeWarnings.length > 0 && (
+          <p className="alert-banner alert-amber" style={{ marginBottom: 12 }}>
+            ⚠️ {negativeWarnings.join(" · ")}
+          </p>
+        )}
 
         {err && <p className="error">⚠️ {err}</p>}
 
