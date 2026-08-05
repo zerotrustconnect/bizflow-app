@@ -59,13 +59,13 @@ export default function AdminPage() {
   }, []);
 
   // Both .admin-header-sticky and .admin-topbar-secondary are sticky (the
-  // second one only from 1025px up — see globals.css), so anything else on
-  // the page that's also sticky (New Sale's category sidebar and cart
-  // card) needs to start below their *real* combined height, not a
-  // guessed pixel value — the tab row wraps to a second line at some
-  // widths/shop-name lengths, which changes that height. Measure it for
-  // real and expose it as --sticky-h so those elements' `top` always
-  // clears the header instead of sitting underneath it.
+  // second one only from 1025px up — see globals.css), so anything below
+  // them that needs to know how much vertical space they actually occupy
+  // (New Sale's split-pane layout bounds itself to the remaining viewport
+  // height so only its item grid scrolls — see .pos-layout/--sticky-h in
+  // globals.css) can't use a guessed pixel value: the tab row wraps to a
+  // second line at some widths/shop-name lengths, which changes that
+  // height. Measure it for real and publish it as --sticky-h.
   useEffect(() => {
     function measure() {
       const h1 = headerRef.current?.offsetHeight || 0;

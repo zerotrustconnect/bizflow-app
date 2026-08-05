@@ -412,9 +412,9 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
         </div>
       )}
       <div className="pos-layout">
-        <div>
+        <div className="pos-picker-col">
           {/* Search */}
-          <div className="row" style={{ marginBottom: 12 }}>
+          <div className="row" style={{ marginBottom: 12, flexShrink: 0 }}>
             <input
               className="input"
               style={{ maxWidth: 280 }}
