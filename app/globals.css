@@ -202,6 +202,27 @@ select.input { min-width: 0; padding-right: 10px; }
 .menu-grid-page .pos-thumb-ph { background: #0d1521; border-color: #22314a; }
 .menu-grid-page .variant-tag { color: #8fa3c0; }
 
+/* Square thumbnails that show the whole image instead of cropping a
+   letterboxed slice out of it — .pos-thumb/-ph default to a fixed 104px
+   height (fine for POS's New Sale grid, where cards are narrower and a
+   crop is acceptable), but on this page's wider cards that stretches into
+   an overly wide rectangle. */
+.menu-grid-page .pos-thumb,
+.menu-grid-page .pos-thumb-ph {
+  aspect-ratio: 1 / 1;
+  height: auto;
+  object-fit: contain;
+}
+/* New Sale's forced 5-column desktop layout (see the v36 section further
+   down) is specific to the POS item picker — this page keeps its original
+   auto-fill column count so cards (and therefore the square thumbnails
+   above) don't get stretched wide at desktop widths. */
+@media (min-width: 1100px) {
+  .menu-grid-page .pos-items { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .menu-grid-page .pos-item .n,
+  .menu-grid-page .pos-item .p { font-size: 15px; padding: 0 8px; }
+}
+
 /* The category sidebar is itself sticky (see .kiosk-sidebar) so it stays
    visible while the item grid scrolls — offset it below the fixed page
    header instead of the viewport top, so the two don't overlap. */
