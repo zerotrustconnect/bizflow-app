@@ -470,7 +470,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                                 <div className="n">
                                   {i.name}
                                   {oos && <span className="oos-tag small">Out of stock</span>}
-                                  {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
                                   {i.variant && <div className="variant-tag">{i.variant}</div>}
                                 </div>
                                 <div className="p">{inr(i.price)}</div>
@@ -492,7 +491,6 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                                   <span className="pos-list-name">
                                     {i.name}
                                     {oos && <span className="oos-tag small">Out of stock</span>}
-                                    {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
                                   </span>
                                   {i.variant && <span className="variant-tag">{i.variant}</span>}
                                 </div>
