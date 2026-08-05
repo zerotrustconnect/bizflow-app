@@ -2155,12 +2155,14 @@ select.input { min-width: 0; padding-right: 10px; }
 
 /* Shorter item thumbnails in the New Sale picker only (.pos-picker wraps
    just that grid — the Menu page's own grid, further up, is scoped under
-   .menu-grid-page and untouched by this). object-fit:contain instead of
-   cover so shrinking the box doesn't crop the dish out of frame. */
+   .menu-grid-page and untouched by this). Fill the shorter box edge to
+   edge (object-fit:cover) rather than letterboxing — cropping a little off
+   the top/bottom of an already-centred food photo reads better here than
+   leaving visible blank padding around it. */
 .pos-picker .pos-thumb,
 .pos-picker .pos-thumb-ph {
   height: 64px;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 /* List view — a compact row-per-item alternative to the card grid, with an
