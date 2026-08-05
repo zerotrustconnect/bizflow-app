@@ -2232,26 +2232,33 @@ select.input { min-width: 0; padding-right: 10px; }
     max-height: 100%;
     overflow-y: auto;
   }
-  /* No max-height/overflow-y here — same lesson as the earlier sticky
-     version (see git history): giving this box its own scrollbar means a
-     scroll-wheel gesture with the cursor resting over it scrolls *its own
-     contents* instead of leaving it alone, hiding "Current order" / the
-     item list / Total up top and leaving only Payment/Date/Record sale
-     visible. That's true no matter the position scheme (fixed or sticky) —
-     it's just how wheel-over-a-scrollable-element works. The cart rarely
-     has enough lines to need scrolling in the first place; on the rare
-     screen where it does, it simply extends below the viewport rather than
-     becoming its own tiny scroll trap. */
+  /* A long order (lots of lines) needs *some* way to reach Total/Payment/
+     Record sale once the card is taller than the viewport — giving the
+     whole card overflow-y:auto did that, but also meant a scroll-wheel
+     gesture over *any* part of the card (including the footer) scrolled
+     the cart lines, which could shift the footer out of view too. Instead
+     only the cart-lines list (.pos-cart-scroll) scrolls internally; the
+     title, Total, payment method, sale date and Record sale button live
+     outside it and are always visible, never affected by that inner
+     scroll — exactly like a fixed sidebar with a pinned footer. */
   .pos-cart-card {
     position: fixed;
     top: calc(var(--sticky-h, 0px) + 12px);
     right: max(24px, calc((100vw - 1160px) / 2 + 24px));
     width: 340px;
+    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     /* Higher than the sticky header (42/41 — see .admin-header-sticky /
        .admin-topbar-secondary) on purpose: if --sticky-h is ever off by a
        few pixels, the worst case should be the card's top edge slightly
        overlapping the header, not the header painting over and hiding the
        card's own content underneath it. */
     z-index: 45;
+  }
+  .pos-cart-scroll {
+    overflow-y: auto;
+    min-height: 0;
   }
 }

@@ -524,19 +524,21 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
               <button className="btn-small" onClick={cancelEdit}>Cancel</button>
             </div>
           )}
-          {lines.length === 0 && <p className="muted">Tap items to add them.</p>}
-          {lines.map(([id, l]) => (
-            <div className="cart-line" key={id}>
-              <span style={{ flex: 1, fontWeight: 600 }}>
-                {l.name}
-                {l.variant && <span className="variant-tag"> {l.variant}</span>}
-              </span>
-              <button className="qty-btn" onClick={() => setQty(id, l.qty - 1)}>−</button>
-              <span>{l.qty}</span>
-              <button className="qty-btn" onClick={() => setQty(id, l.qty + 1)}>+</button>
-              <span style={{ width: 70, textAlign: "right" }}>{inr(l.price * l.qty)}</span>
-            </div>
-          ))}
+          <div className="pos-cart-scroll">
+            {lines.length === 0 && <p className="muted">Tap items to add them.</p>}
+            {lines.map(([id, l]) => (
+              <div className="cart-line" key={id}>
+                <span style={{ flex: 1, fontWeight: 600 }}>
+                  {l.name}
+                  {l.variant && <span className="variant-tag"> {l.variant}</span>}
+                </span>
+                <button className="qty-btn" onClick={() => setQty(id, l.qty - 1)}>−</button>
+                <span>{l.qty}</span>
+                <button className="qty-btn" onClick={() => setQty(id, l.qty + 1)}>+</button>
+                <span style={{ width: 70, textAlign: "right" }}>{inr(l.price * l.qty)}</span>
+              </div>
+            ))}
+          </div>
           {tax > 0 && (
             <>
               <div className="cart-sub"><span>Subtotal</span><span>{inr(subtotal)}</span></div>
