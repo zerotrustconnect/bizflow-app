@@ -2201,24 +2201,32 @@ select.input { min-width: 0; padding-right: 10px; }
    scroll-to-cart button take over, and the whole page scrolls normally. */
 @media (min-width: 801px) {
   .pos-layout {
-    align-items: stretch;
-    height: calc(100vh - var(--sticky-h, 0px) - 48px);
+    align-items: start;
     min-height: 420px;
   }
-  .pos-picker-col { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .pos-picker-col { display: flex; flex-direction: column; }
   .pos-picker { flex: 1; min-height: 0; }
-  .pos-picker .kiosk-sidebar {
-    position: static;
-    height: 100%;
-    max-height: none;
-  }
+  /* Belt and suspenders: bounding .kiosk-content's own height keeps the
+     *page* from ever needing to scroll in the first place (the normal
+     case), but the sidebar and cart also stay position:sticky so that if
+     the page's scroll height ever exceeds the viewport anyway — a very
+     short window, a pending-orders banner pushing things down, etc. — they
+     stay pinned to the viewport instead of scrolling away with it. Sticky
+     is a no-op (visually identical to their normal flow position) whenever
+     the page itself doesn't scroll, so combining both is always safe. */
   .pos-picker .kiosk-content {
-    height: 100%;
+    max-height: calc(100vh - var(--sticky-h, 0px) - 48px);
     overflow-y: auto;
   }
+  .pos-picker .kiosk-sidebar {
+    position: sticky;
+    top: calc(var(--sticky-h, 0px) + 12px);
+    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
+  }
   .pos-cart-card {
-    height: 100%;
-    max-height: none;
+    position: sticky;
+    top: calc(var(--sticky-h, 0px) + 12px);
+    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
     overflow-y: auto;
   }
 }
