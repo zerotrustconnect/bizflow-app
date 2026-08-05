@@ -2121,3 +2121,41 @@ select.input { min-width: 0; padding-right: 10px; }
 .inv-status-critical { color: var(--red); }
 .inv-status-warning { color: var(--amber); }
 .inv-status-healthy { color: var(--green); }
+
+/* ---------- v36: New Sale — 5-across grid, List view, sticky cart ---------- */
+/* Wide screens only: the item picker has room for 5 cards per row, so pin
+   the column count instead of letting auto-fill land on 3–4 depending on
+   the exact viewport width. Narrower breakpoints keep their existing
+   auto-fill/2-column rules untouched. */
+@media (min-width: 1100px) {
+  .pos-items { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .pos-item .n, .pos-item .p { font-size: 12.5px; padding: 0 6px; }
+}
+
+/* List view — a compact row-per-item alternative to the card grid, with an
+   inline qty stepper once an item is already in the cart. */
+.pos-list { display: flex; flex-direction: column; gap: 6px; }
+.pos-list-row {
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 12px;
+}
+.pos-list-row-oos { opacity: 0.5; }
+.pos-list-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); }
+.pos-list-thumb-ph {
+  width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; background: #f3f4f6; border: 1px solid var(--line);
+}
+.pos-list-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pos-list-name { font-weight: 700; font-size: 14.5px; }
+.pos-list-price { color: var(--brand); font-weight: 700; font-size: 14.5px; flex-shrink: 0; }
+.pos-list-qty { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* Current Order sidebar stays pinned while the item picker scrolls, so
+   recording a sale doesn't require a trip back up to the top of the page.
+   Only applies once .pos-layout is two columns (see the 800px breakpoint
+   above); below that the mini cart bar + scroll-to-cart button take over. */
+@media (min-width: 801px) {
+  .pos-cart-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+}

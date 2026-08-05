@@ -84,6 +84,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
   // POS item filters
   const [activeGroupKey, setActiveGroupKey] = useState("all");
   const [search, setSearch] = useState("");
+  const [posView, setPosView] = useState("grid"); // "grid" | "list" — item picker display
 
   useEffect(() => {
     const q = query(collection(db, "menuItems"), orderBy("name"));
@@ -185,6 +186,23 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
       }
       return { ...c, [id]: { ...c[id], qty } };
     });
+  }
+
+  // Shared between Grid and List views so the picture/emoji fallback logic
+  // only lives in one place.
+  function ItemThumb({ i, className, phClassName }) {
+    const auto = resolveAutoImage(i);
+    const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
+    return src ? (
+      <img
+        className={className}
+        src={src}
+        alt=""
+        onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
+      />
+    ) : (
+      <span className={phClassName}>{auto.emoji}</span>
+    );
   }
 
   function startEdit(sale) {
@@ -404,6 +422,10 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            <div className="inv-view-toggle" role="tablist" aria-label="Item picker view">
+              <button type="button" className={"inv-view-btn" + (posView === "grid" ? " active" : "")} onClick={() => setPosView("grid")} title="Grid view">▦ Grid</button>
+              <button type="button" className={"inv-view-btn" + (posView === "list" ? " active" : "")} onClick={() => setPosView("list")} title="List view">☰ List</button>
+            </div>
           </div>
 
           {items.length === 0 && (
@@ -431,43 +453,64 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
                 {shownCategories.map((cat) => (
                   <div key={cat} style={{ marginBottom: 18 }}>
                     {shownCategories.length > 1 && <p className="pos-cat-head">{cat}</p>}
-                    <div className="pos-items">
-                      {shown
-                        .filter((i) => (i.category || "Menu") === cat)
-                        .map((i) => {
-                          const oos = i.available === false;
-                          return (
-                            <button
-                              className={"pos-item" + (oos ? " pos-item-oos" : "")}
-                              key={i.id}
-                              disabled={oos}
-                              onClick={() => tap(i)}
-                            >
-                              {(() => {
-                                const auto = resolveAutoImage(i);
-                                const src = i.image || (!imgFailed[i.id] && auto.url ? auto.url : null);
-                                return src ? (
-                                  <img
-                                    className="pos-thumb"
-                                    src={src}
-                                    alt=""
-                                    onError={() => setImgFailed((f) => ({ ...f, [i.id]: true }))}
-                                  />
+                    {posView === "grid" ? (
+                      <div className="pos-items">
+                        {shown
+                          .filter((i) => (i.category || "Menu") === cat)
+                          .map((i) => {
+                            const oos = i.available === false;
+                            return (
+                              <button
+                                className={"pos-item" + (oos ? " pos-item-oos" : "")}
+                                key={i.id}
+                                disabled={oos}
+                                onClick={() => tap(i)}
+                              >
+                                <ItemThumb i={i} className="pos-thumb" phClassName="pos-thumb-ph" />
+                                <div className="n">
+                                  {i.name}
+                                  {oos && <span className="oos-tag small">Out of stock</span>}
+                                  {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
+                                  {i.variant && <div className="variant-tag">{i.variant}</div>}
+                                </div>
+                                <div className="p">{inr(i.price)}</div>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    ) : (
+                      <div className="pos-list">
+                        {shown
+                          .filter((i) => (i.category || "Menu") === cat)
+                          .map((i) => {
+                            const oos = i.available === false;
+                            const inCart = cart[i.id]?.qty || 0;
+                            return (
+                              <div className={"pos-list-row" + (oos ? " pos-list-row-oos" : "")} key={i.id}>
+                                <ItemThumb i={i} className="pos-list-thumb" phClassName="pos-list-thumb-ph" />
+                                <div className="pos-list-info">
+                                  <span className="pos-list-name">
+                                    {i.name}
+                                    {oos && <span className="oos-tag small">Out of stock</span>}
+                                    {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
+                                  </span>
+                                  {i.variant && <span className="variant-tag">{i.variant}</span>}
+                                </div>
+                                <span className="pos-list-price">{inr(i.price)}</span>
+                                {inCart > 0 ? (
+                                  <div className="pos-list-qty">
+                                    <button type="button" className="qty-btn" onClick={() => setQty(i.id, inCart - 1)}>−</button>
+                                    <span>{inCart}</span>
+                                    <button type="button" className="qty-btn" onClick={() => setQty(i.id, inCart + 1)}>+</button>
+                                  </div>
                                 ) : (
-                                  <span className="pos-thumb-ph">{auto.emoji}</span>
-                                );
-                              })()}
-                              <div className="n">
-                                {i.name}
-                                {oos && <span className="oos-tag small">Out of stock</span>}
-                                {!oos && i.bestseller && <span className="bestseller-tag small">🔥 Best</span>}
-                                {i.variant && <div className="variant-tag">{i.variant}</div>}
+                                  <button type="button" className="btn-small" disabled={oos} onClick={() => tap(i)}>+ Add</button>
+                                )}
                               </div>
-                              <div className="p">{inr(i.price)}</div>
-                            </button>
-                          );
-                        })}
-                    </div>
+                            );
+                          })}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -475,7 +518,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
           )}
         </div>
 
-        <div className="card" ref={cartCardRef}>
+        <div className="card pos-cart-card" ref={cartCardRef}>
           <p className="section-title" style={{ margin: "0 0 8px" }}>
             {editId ? "Editing sale" : "Current order"}
           </p>
