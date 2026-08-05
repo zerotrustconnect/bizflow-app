@@ -60,25 +60,46 @@ export default function AdminPage() {
 
   // Both .admin-header-sticky and .admin-topbar-secondary are sticky (the
   // second one only from 1025px up — see globals.css), so anything below
-  // them that needs to know how much vertical space they actually occupy
-  // (New Sale's split-pane layout bounds itself to the remaining viewport
-  // height so only its item grid scrolls — see .pos-layout/--sticky-h in
-  // globals.css) can't use a guessed pixel value: the tab row wraps to a
-  // second line at some widths/shop-name lengths, which changes that
-  // height. Measure it for real and publish it as --sticky-h.
+  // them that needs to know exactly where their pinned content ends
+  // (New Sale's Current Order card is position:fixed and needs a `top`
+  // that clears them — see .pos-cart-card/--sticky-h in globals.css) can't
+  // use a guessed pixel value: the tab row wraps to a second line at some
+  // widths/shop-name lengths, which changes that height. Measure it for
+  // real and publish it as --sticky-h.
+  //
+  // Uses getBoundingClientRect().bottom (the element's actual rendered
+  // bottom edge relative to the viewport) rather than summing two
+  // offsetHeight values — summing assumes the two pieces stack with zero
+  // gap in a specific order, which is one more thing that can quietly
+  // drift out of sync with the real layout. Reading the bottom edge
+  // directly can't be wrong about that.
   useEffect(() => {
     function measure() {
-      const h1 = headerRef.current?.offsetHeight || 0;
-      const stuck = secondaryRef.current && window.getComputedStyle(secondaryRef.current).position === "sticky";
-      const h2 = stuck ? secondaryRef.current.offsetHeight : 0;
-      document.documentElement.style.setProperty("--sticky-h", (h1 + h2) + "px");
+      let bottom = 0;
+      if (headerRef.current) {
+        bottom = Math.max(bottom, headerRef.current.getBoundingClientRect().bottom);
+      }
+      if (secondaryRef.current && window.getComputedStyle(secondaryRef.current).position === "sticky") {
+        bottom = Math.max(bottom, secondaryRef.current.getBoundingClientRect().bottom);
+      }
+      document.documentElement.style.setProperty("--sticky-h", Math.max(0, Math.round(bottom)) + "px");
     }
     measure();
+    // Re-measure a beat after mount too — a logo image finishing its load
+    // can grow the brand row after the very first paint, and the initial
+    // ResizeObserver callback can occasionally land before that.
+    const t = setTimeout(measure, 300);
     const ro = new ResizeObserver(measure);
     if (headerRef.current) ro.observe(headerRef.current);
     if (secondaryRef.current) ro.observe(secondaryRef.current);
     window.addEventListener("resize", measure);
-    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      clearTimeout(t);
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+    };
   }, []);
 
   useEffect(() => {

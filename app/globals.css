@@ -2247,6 +2247,11 @@ select.input { min-width: 0; padding-right: 10px; }
     top: calc(var(--sticky-h, 0px) + 12px);
     right: max(24px, calc((100vw - 1160px) / 2 + 24px));
     width: 340px;
-    z-index: 10;
+    /* Higher than the sticky header (42/41 — see .admin-header-sticky /
+       .admin-topbar-secondary) on purpose: if --sticky-h is ever off by a
+       few pixels, the worst case should be the card's top edge slightly
+       overlapping the header, not the header painting over and hiding the
+       card's own content underneath it. */
+    z-index: 45;
   }
 }
