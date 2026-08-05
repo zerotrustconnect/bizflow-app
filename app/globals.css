@@ -2031,7 +2031,7 @@ select.input { min-width: 0; padding-right: 10px; }
 /* ---------- v35: Inventory Management — Stock List (card view) + Stock History ---------- */
 .inv-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
   margin-top: 4px;
 }
@@ -2049,6 +2049,9 @@ select.input { min-width: 0; padding-right: 10px; }
 .inv-stat-critical .inv-stat-value { color: var(--red); }
 .inv-stat-warning .inv-stat-value { color: var(--amber); }
 .inv-stat-healthy .inv-stat-value { color: var(--green); }
+@media (max-width: 900px) {
+  .inv-stats { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 640px) {
   .inv-stats { grid-template-columns: repeat(2, 1fr); }
 }
