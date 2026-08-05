@@ -2192,36 +2192,35 @@ select.input { min-width: 0; padding-right: 10px; }
 /* Split-pane New Sale layout: the category sidebar and Current Order card
    never scroll — only the item grid/list does.
 
-   .pos-layout gets an *explicit* height (not just max-height) equal to the
-   remaining viewport below the real, JS-measured sticky-header height (see
-   --sticky-h in AdminPage) minus the page padding. That's what actually
-   matters here: as long as the page's total content height stays at or
-   under the viewport, there's nothing for the page itself to scroll, which
-   means the "is the sticky card responding to scroll" question never even
-   comes up. Relying on .kiosk-content's own max-height to *indirectly* cap
-   the row (as an earlier version of this did, via align-items:start with
-   no height on .pos-layout) left the row's real height at the mercy of
-   which column happened to be taller — too fragile: a few extra category
-   buttons or a shop with more categories than usual and the row grows past
-   the viewport again, the page gains a few pixels of real scroll, and the
-   sticky elements are back to visibly moving before they catch. Pinning
-   .pos-layout's height directly removes that guesswork entirely.
+   Several rounds of position:sticky here kept finding new edge cases
+   (residual page scroll from a taller-than-expected column, a scroll gesture
+   over the card scrolling its own content, etc.) because sticky's behaviour
+   depends on its containing block's height and the page's real scroll
+   amount — both of which shift depending on category count, cart size,
+   viewport height, and so on. Same category of problem the admin header
+   itself avoids, just not as visibly: .admin-header-sticky uses top:0, so
+   it's already exactly where it would "stick" from the very first pixel of
+   scroll — there's no room for it to visibly move even once. The Current
+   Order card can't use top:0 (the admin header sits above it), so instead
+   it's taken out of document flow entirely with position:fixed, anchored
+   directly to the viewport the same way .bottom-nav/.mini-cart-bar/.cart-bar
+   already are elsewhere in this app. A fixed element doesn't have a
+   containing-block-height question to get wrong — it simply can't move on
+   scroll, full stop.
 
-   .pos-cart-card stays position:sticky as a belt-and-suspenders fallback
-   (e.g. a pending-orders banner pushing things down) but has no
-   max-height/overflow-y of its own — that made it its own scroll
-   container, so a scroll-wheel gesture over it scrolled *its own
-   contents* instead of leaving it alone. Only applies once .pos-layout is
-   two columns (see the 800px breakpoint above); below that the mini cart
-   bar + scroll-to-cart button take over, and the whole page scrolls
-   normally. */
+   .pos-layout drops to a single flowing column (.pos-picker-col) and
+   reserves the horizontal space the card used to occupy via padding-right,
+   so the item grid doesn't render underneath the now-detached card. Only
+   applies once .pos-layout was previously two columns (see the 800px
+   breakpoint above); below that the mini cart bar + scroll-to-cart button
+   take over, and the whole page scrolls normally. */
 @media (min-width: 801px) {
   .pos-layout {
-    align-items: start;
-    height: calc(100vh - var(--sticky-h, 0px) - 48px);
+    display: block;
+    padding-right: 360px; /* 340px card + 20px gap, matching the old grid column */
     min-height: 420px;
   }
-  .pos-picker-col { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .pos-picker-col { display: flex; flex-direction: column; height: calc(100vh - var(--sticky-h, 0px) - 48px); min-height: 0; }
   .pos-picker { flex: 1; min-height: 0; }
   .pos-picker .kiosk-content {
     height: 100%;
@@ -2234,7 +2233,12 @@ select.input { min-width: 0; padding-right: 10px; }
     overflow-y: auto;
   }
   .pos-cart-card {
-    position: sticky;
+    position: fixed;
     top: calc(var(--sticky-h, 0px) + 12px);
+    right: max(24px, calc((100vw - 1160px) / 2 + 24px));
+    width: 340px;
+    max-height: calc(100vh - var(--sticky-h, 0px) - 24px);
+    overflow-y: auto;
+    z-index: 10;
   }
 }
