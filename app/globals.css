@@ -2153,6 +2153,16 @@ select.input { min-width: 0; padding-right: 10px; }
   .pos-item .n, .pos-item .p { font-size: 12.5px; padding: 0 6px; }
 }
 
+/* Shorter item thumbnails in the New Sale picker only (.pos-picker wraps
+   just that grid — the Menu page's own grid, further up, is scoped under
+   .menu-grid-page and untouched by this). object-fit:contain instead of
+   cover so shrinking the box doesn't crop the dish out of frame. */
+.pos-picker .pos-thumb,
+.pos-picker .pos-thumb-ph {
+  height: 64px;
+  object-fit: contain;
+}
+
 /* List view — a compact row-per-item alternative to the card grid, with an
    inline qty stepper once an item is already in the cart. */
 .pos-list { display: flex; flex-direction: column; gap: 6px; }

@@ -432,7 +432,7 @@ export default function PosPanel({ role, shopId, defaultShopId, settings = {}, i
             <div className="card muted">No items in this shop yet — add items in the Menu Items tab.</div>
           )}
           {items.length > 0 && (
-            <div className="kiosk-body">
+            <div className="kiosk-body pos-picker">
               <div className="kiosk-sidebar">
                 {navGroups.map((g) => (
                   <button
