@@ -101,7 +101,7 @@ function CustomerFormModal({ customer, shopId, onClose }) {
             <label className="label">Customer Name *</label>
             <input className="input" value={form.name} onChange={(e) => set("name", e.target.value)} />
           </div>
-          <div className="pim-field">
+          <div className="pim-field-phone">
             <PhoneField
               label="Mobile Number"
               required
@@ -111,7 +111,7 @@ function CustomerFormModal({ customer, shopId, onClose }) {
               onNumberChange={(n) => set("mobileNumber", n)}
             />
           </div>
-          <div className="pim-field">
+          <div className="pim-field-phone">
             <PhoneField
               label="WhatsApp Number"
               dial={form.whatsappDial}

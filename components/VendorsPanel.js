@@ -126,7 +126,7 @@ function VendorFormModal({ vendor, shopId, onClose }) {
             <label className="label">Contact Person</label>
             <input className="input" value={form.contactPerson} onChange={(e) => set("contactPerson", e.target.value)} />
           </div>
-          <div className="pim-field">
+          <div className="pim-field-phone">
             <PhoneField
               label="Mobile Number"
               required
@@ -136,7 +136,7 @@ function VendorFormModal({ vendor, shopId, onClose }) {
               onNumberChange={(n) => set("mobileNumber", n)}
             />
           </div>
-          <div className="pim-field">
+          <div className="pim-field-phone">
             <PhoneField
               label="WhatsApp Number"
               dial={form.whatsappDial}

@@ -329,7 +329,7 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
             </Field>
             <Field label="Owner Name"><input className="input" value={form.ownerName} onChange={(e) => set("ownerName", e.target.value)} /></Field>
             <Field label="Manager Name"><input className="input" value={form.managerName} onChange={(e) => set("managerName", e.target.value)} /></Field>
-            <div className="pim-field">
+            <div className="pim-field-phone">
               <PhoneField
                 label="Mobile Number"
                 dial={form.mobileDial}
@@ -338,7 +338,7 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
                 onNumberChange={(n) => set("mobileNumber", n)}
               />
             </div>
-            <div className="pim-field">
+            <div className="pim-field-phone">
               <PhoneField
                 label="Alternate Mobile"
                 dial={form.altMobileDial}
@@ -347,7 +347,7 @@ export function ShopDetailsModal({ shop, shopId, onClose }) {
                 onNumberChange={(n) => set("altMobileNumber", n)}
               />
             </div>
-            <div className="pim-field">
+            <div className="pim-field-phone">
               <PhoneField
                 label="WhatsApp Number"
                 dial={form.whatsappDial}
